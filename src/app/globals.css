@@ -23,6 +23,31 @@
   --font-display: var(--font-display);
 }
 
+/* Wibex Help Assistant — a slow, gentle hover for the floating robot.
+   Tailwind v4 is configured in CSS (no tailwind.config file), so a custom
+   animation is declared as a `--animate-*` theme token: that generates the
+   `animate-float` utility. */
+@theme {
+  --animate-float: float 6s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* Respect the OS "reduce motion" setting: the robot stays still. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-float {
+    animation: none;
+  }
+}
+
 * {
   box-sizing: border-box;
 }

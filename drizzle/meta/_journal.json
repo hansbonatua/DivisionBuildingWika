@@ -225,6 +225,13 @@
       "when": 1795506607081,
       "tag": "0031_user_activity_logs",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796959841749,
+      "tag": "0032_technical_help_links",
+      "breakpoints": true
     }
   ]
 }

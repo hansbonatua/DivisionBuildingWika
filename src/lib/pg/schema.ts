@@ -1981,3 +1981,72 @@ export const learningAttachments = pgTable(
 
 export type PgLearningAttachment = typeof learningAttachments.$inferSelect;
 export type NewPgLearningAttachment = typeof learningAttachments.$inferInsert;
+
+// ---------------------------------------------------------------------------
+// Wibex Help Assistant — Admin-managed help links shown in the dashboard robot.
+//
+// A plain collection, NOT a singleton: the Admin CRUD dialog manages many rows
+// and the robot lists them in `sort_order`. "No help yet" is the absence of a
+// row, so there is no `is_active` flag and no soft delete (same convention as
+// organization_structure, which uses a singleton only because it owns ONE
+// image).
+//
+// `url` is restricted to https at the DATABASE level too: the value is rendered
+// straight into an anchor href, so a javascript:/data: value must be
+// unrepresentable, not merely rejected by the API validator.
+//
+// Actor convention (see organization_structure): `created_by` is authorship and
+// is NOT NULL + NO ACTION, so deleting the creator is refused while the row
+// exists; `updated_by` is a last-touch pointer, nullable + SET NULL, so
+// deleting the last updater never fails and never pins a user here.
+export const technicalHelpLinks = pgTable(
+  "technical_help_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    url: text("url").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "no action" }),
+    updatedBy: uuid("updated_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    // Two help entries with the same label would be indistinguishable in the
+    // robot bubble. Case/whitespace-insensitive, like master_projects.
+    uniqueIndex("technical_help_links_name_unique").on(
+      sql`lower(btrim(${table.name}))`,
+    ),
+    // Listing order: curated order first, then oldest first for stability.
+    index("technical_help_links_sort_idx").on(
+      table.sortOrder,
+      table.createdAt,
+      table.id,
+    ),
+    index("technical_help_links_created_by_idx").on(table.createdBy),
+    check(
+      "technical_help_links_name_check",
+      sql`length(btrim(${table.name})) between 1 and 80`,
+    ),
+    check(
+      "technical_help_links_url_check",
+      sql`length(btrim(${table.url})) between 1 and 2000`,
+    ),
+    check(
+      "technical_help_links_url_scheme_check",
+      sql`${table.url} ~* '^https://'`,
+    ),
+    check("technical_help_links_sort_order_check", sql`${table.sortOrder} >= 0`),
+  ],
+);
+
+export type PgTechnicalHelpLink = typeof technicalHelpLinks.$inferSelect;
+export type NewPgTechnicalHelpLink = typeof technicalHelpLinks.$inferInsert;

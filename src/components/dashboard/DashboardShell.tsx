@@ -3,13 +3,21 @@
 import { useState } from "react";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
+import WibexRobotAssistant from "@/components/dashboard/help/WibexRobotAssistant";
+import type { TechnicalHelpLinkDto } from "@/lib/technical-help/types";
 
 export default function DashboardShell({
   children,
   user,
+  helpLinks,
+  canManageHelp = false,
 }: {
   children: React.ReactNode;
   user?: { name: string; role: string; mslAccess?: boolean; photoUrl?: string | null };
+  // Server-fetched by app/dashboard/layout.tsx. Optional so the shell keeps
+  // working for any caller that does not provide the assistant.
+  helpLinks?: TechnicalHelpLinkDto[];
+  canManageHelp?: boolean;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -35,6 +43,12 @@ export default function DashboardShell({
           <div className="mx-auto max-w-[1440px]">{children}</div>
         </main>
       </div>
+      {/* Rendered as a SIBLING of <main>: `main` scrolls, so a fixed element
+          inside it would be clipped/offset while scrolling. */}
+      <WibexRobotAssistant
+        initialLinks={helpLinks ?? []}
+        canManageHelp={canManageHelp}
+      />
     </div>
   );
 }

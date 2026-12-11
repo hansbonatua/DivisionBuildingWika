@@ -76,6 +76,12 @@ export const PERMISSIONS = {
   ORGANIZATION_STRUCTURE_MANAGE: "ORGANIZATION_STRUCTURE_MANAGE",
 
   DASHBOARD_SASAA_VIEW: "DASHBOARD_SASAA_VIEW",
+
+  // Wibex Help Assistant: every canonical role may read the help links (the
+  // robot bubble is part of the dashboard for everyone); managing them is
+  // Admin-only by construction (empty non-Admin list below).
+  TECHNICAL_HELP_VIEW: "TECHNICAL_HELP_VIEW",
+  TECHNICAL_HELP_MANAGE: "TECHNICAL_HELP_MANAGE",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -180,6 +186,11 @@ const NON_ADMIN_PERMISSION_ROLES: Record<Permission, readonly UserRole[]> = {
   ORGANIZATION_STRUCTURE_MANAGE: [],
 
   DASHBOARD_SASAA_VIEW: [HEAD_OFFICE_ROLE, PROJECT_ROLE, MANAGEMENT_ROLE],
+
+  // The help bubble is available to every authenticated role. The wrench (CRUD)
+  // is Admin-only, exactly like ORGANIZATION_STRUCTURE_MANAGE and CMS_MANAGE.
+  TECHNICAL_HELP_VIEW: [HEAD_OFFICE_ROLE, PROJECT_ROLE, MANAGEMENT_ROLE],
+  TECHNICAL_HELP_MANAGE: [],
 };
 
 // Feature-level access check. Unknown role strings are never Admin and are not
