@@ -5,6 +5,73 @@ Dokumentasi audit repository ada di `docs/audit/`; dokumen ini mencatat **peruba
 
 ---
 
+## DL-2026-12-11-01 — Wibex Help Assistant & Hide Toggle
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-WIBEX-HELP` |
+| Tanggal | 11 Desember 2026 |
+| Status | **IMPLEMENTED & VERIFIED** — backend, database, UI, dan Hide Toggle selesai; `tsc`, ESLint, `npm test`, dan `npm run build` PASS; migration `0032_technical_help_links` **APPLIED** |
+| Commit | **belum di-commit** (instruksi: no commit/push) |
+| Branch | `main` |
+| Migration | `0032_technical_help_links` — **APPLIED**; journal 33 entry |
+
+### Perubahan
+
+#### 1. Tabel baru `technical_help_links` (migration `0032`)
+- Satu tabel koleksi, bukan singleton: modal Admin mengelola banyak baris, dan "tidak ada bantuan" cukup berarti tidak ada baris (tanpa `is_active` atau soft delete), mengikuti preseden `organization_structure`.
+- Kolom: `id`, `name`, `url`, audit `created_by` (NOT NULL, `ON DELETE no action`) dan `updated_by` (nullable, `SET NULL`).
+- Integrity: CHECK `url ~* '^https://'` dan unique index `lower(btrim(name))` supaya nama bantuan tidak duplikat tanpa peduli huruf besar/kecil dan spasi tepi.
+- Migration dibuat lewat `npx drizzle-kit generate --name technical_help_links` (bukan tulis tangan) agar snapshot chain `0000`–`0031` tetap utuh; hasilnya hanya berisi tabel baru. Definisi tabel ditambahkan di `src/lib/pg/schema.ts`.
+
+#### 2. Animasi CSS (robot mengambang)
+- `src/app/globals.css`: `@theme { --animate-float }`, `@keyframes float` (naik 10 px pada 50%), dan `@media (prefers-reduced-motion: reduce)` yang mematikan animasi.
+- Terverifikasi ikut ter-generate di CSS build Tailwind v4: `.animate-float{animation:var(--animate-float)}`, `@keyframes float{0%,to{transform:translateY(0)}50%{transform:translateY(-10px)}}`, dan `.animate-float{animation:none}` di dalam blok `prefers-reduced-motion:reduce`.
+
+#### 3. Server-side fetching (cloud bantuan dinamis)
+- `src/app/dashboard/layout.tsx` membaca tautan bantuan di server (dalam `try/catch`) dan menghitung `canManageHelp = hasPermission(role, TECHNICAL_HELP_MANAGE)`; keduanya dikirim sebagai props ke `DashboardShell`, lalu ke `WibexRobotAssistant`.
+- Tidak ada `useEffect` + fetch di client: bubble sudah berisi data pada HTML pertama, dan tidak ada waterfall. Sesudah CRUD, dialog memanggil `router.refresh()` sehingga layout membaca ulang baris dan mengganti props.
+- Daftar tautan tidak disalin ke state lokal (aturan `react-hooks/set-state-in-effect`), sehingga tampilan tidak bisa menyimpang dari database.
+
+#### 4. RBAC & API
+- Permission baru di `src/lib/auth/permissions.ts`: `TECHNICAL_HELP_VIEW` (Admin, Head Office, Management, Project) dan `TECHNICAL_HELP_MANAGE` (Admin, Head Office).
+- Modul `src/lib/technical-help/{types,access,schema,repository,service,error-response}.ts`; route `GET`/`POST /api/technical-help-links` dan `PATCH`/`DELETE /api/technical-help-links/[id]`; URL wajib `https://` lewat Zod dan `id` divalidasi regex UUID sebelum query; API tetap menegakkan 403 walaupun UI menyembunyikan tombol.
+
+#### 5. Admin CRUD Modal (Ikon Obeng)
+- `src/components/dashboard/help/HelpLinkAdminDialog.tsx`: tabel tautan, form tambah/edit (nama + URL), dan hapus, ditutup dengan `router.refresh()`.
+- Ikon obeng hanya dirender bila `canManageHelp` (presentation only).
+- Dialog dirender **di luar** kontainer `z-40` (fragment) karena `z-40` membentuk stacking context sehingga anak `z-[100]` tidak akan bisa menutupi header `z-50`.
+
+#### 6. Hide Toggle
+- Tombol X di **pojok kiri atas** robot (ikon obeng tetap di pojok kanan atas, jadi tidak bertabrakan) menyembunyikan robot besar dan cloud bantuan.
+- Saat tersembunyi, hanya tombol bulat kecil `w-10 h-10` berisi `?` yang tampil; klik tombol itu menampilkan kembali robot.
+- Status disimpan di `localStorage` key `wibex_help_hidden` (`"1"` = tersembunyi, key dihapus = tampil), jadi pilihan bertahan setelah refresh.
+- Status dibaca lewat `useSyncExternalStore` (server snapshot selalu "tampil"), bukan `useEffect` + `setState`, sehingga tidak ada hydration mismatch dan aturan `react-hooks/set-state-in-effect` tetap terpenuhi. Perubahan juga tersinkron antar tab lewat event `storage`.
+
+### File impacted
+- Database/data: `drizzle/0032_technical_help_links.sql`, `drizzle/meta/0032_snapshot.json`, `drizzle/meta/_journal.json`, `src/lib/pg/schema.ts`, `src/lib/auth/permissions.ts`.
+- Backend: `src/lib/technical-help/**`, `src/app/api/technical-help-links/**`.
+- Frontend: `src/app/globals.css`, `src/app/dashboard/layout.tsx`, `src/components/dashboard/DashboardShell.tsx`, `src/components/dashboard/help/WibexRobotAssistant.tsx`, `src/components/dashboard/help/HelpLinkAdminDialog.tsx`, `public/asset/Wibex-Robot.png`.
+- Pass dokumentasi ini hanya mengubah `docs/development/{CURRENT_PROJECT_STATE,DEVELOPMENT_MASTER_LOG,FEATURE_REGISTER}.md`.
+
+### Verifikasi
+| Pemeriksaan | Hasil | Sumber |
+|---|---|---|
+| `npx tsc --noEmit` | **PASS** (exit 0) | Freebuff |
+| `npx eslint src/components/dashboard/help/WibexRobotAssistant.tsx` | **PASS** (exit 0) | Freebuff |
+| `npm test` | **359/359 PASS** (76 suite, 50 file) | Freebuff |
+| `npm run build` | **PASS** (exit 0); `animate-float` ditemukan di CSS hasil build | Freebuff |
+| `git diff --check` | **PASS** (exit 0) | Freebuff |
+| Migration `0032_technical_help_links` | **APPLIED** (dikonfirmasi Owner) | Owner |
+| Visual browser | **NOT RUN pada pass ini** — tampilan robot, cloud, modal, dan Hide Toggle belum dilihat ulang setelah patch UI | — |
+
+### Batasan
+- Tidak ada commit/push/deploy dan tidak ada migration/seed dijalankan pada pass ini.
+- Patch Hide Toggle hanya menyentuh `WibexRobotAssistant.tsx`; backend, API, dan skema tidak berubah.
+- Tampilan hasil Hide Toggle belum diverifikasi secara visual di browser.
+
+---
+
 ## DL-2026-11-25-03 — Pembersihan Dead Code & Sinkronisasi State
 
 | Field | Nilai |

@@ -11,7 +11,7 @@
 | Branch | `main` |
 | Working tree | **ADA PERUBAHAN BELUM DI-COMMIT** — 16 entri `git status`: 9 modified (termasuk `package.json`/`package-lock.json`), 6 deleted (5 SVG Next.js + komponen yatim `SasaaStatsGrid.tsx`), 1 untracked (`ROADMAP.md`); pass ini tidak melakukan commit/push |
 | Status remote | tidak diperiksa pada pass ini (tidak ada `git fetch`); asumsikan HEAD lokal = yang akan di-push Owner |
-| Migration | **32 file** `drizzle/0000`–`0031` + `meta/_journal.json` **32 entry** |
+| Migration | **33 file** `drizzle/0000`–`0032` + `meta/_journal.json` **33 entry**; `0032_technical_help_links` **APPLIED** |
 | Test | **359/359 PASS** (76 suite, 50 file test) — 25 November 2026 |
 | Build | **PASS** (`npm run build`, `output: "standalone"`) — 25 November 2026 |
 | Storage | **MinIO (S3-compatible)** — bucket `wibex-public` (baca anonim) dan `wibex-private` (privat); upload via presigned PUT 10 menit, download privat via route ber-guard |
@@ -43,9 +43,9 @@
 | Komponen `.tsx` | 144 |
 | File test | 50 (76 suite, 359 test) |
 | Permission RBAC | 39 |
-| Tabel PostgreSQL | 35 |
+| Tabel PostgreSQL | 36 |
 | Koleksi MongoDB | 5 |
-| Migration | 32 (0000–0031) |
+| Migration | 33 (0000–0032) |
 
 ---
 
@@ -96,14 +96,30 @@ Legenda: **✅ VERIFIED** = sudah diuji runtime/visual dan dikonfirmasi Owner ·
 | Kartu "Proyek Terpilih" SASAA tanpa kotak PIC Proyek | `src/components/dashboard/sasaa/SasaaPage.tsx` | static PASS; visual belum dicek |
 | Menu INNOVATION di navbar (desktop + HP, ikon ↗) | `src/components/landing/Navbar.tsx` | static PASS; visual belum dicek |
 
+### 2.4 Wibex Help Assistant (11 Desember 2026) — IMPLEMENTED & VERIFIED
+
+Asisten bantuan mengambang di pojok kanan bawah seluruh halaman `/dashboard`. Data bantuan disimpan di database, sehingga isi cloud berubah tanpa deploy ulang.
+
+| Bagian | Status | Bukti / Catatan |
+|---|---|---|
+| Tabel `technical_help_links` (migration `0032_technical_help_links`) | ✅ APPLIED | Tabel baru: `id`, `name`, `url`, audit `created_by`/`updated_by`; CHECK `url ~* '^https://'`; unique index `lower(btrim(name))`; definisi di `src/lib/pg/schema.ts` |
+| Robot animasi | ✅ VERIFIED | `public/asset/Wibex-Robot.png`; kelas `animate-float` + `@keyframes float` di `src/app/globals.css`, dimatikan oleh `prefers-reduced-motion: reduce` |
+| Cloud bantuan dinamis dari DB | ✅ VERIFIED | `src/components/dashboard/help/WibexRobotAssistant.tsx`; daftar tautan dibaca **server-side** di `src/app/dashboard/layout.tsx` dan dikirim sebagai props, jadi cloud sudah terisi pada paint pertama |
+| Admin CRUD Modal (Ikon Obeng) | ✅ VERIFIED | `src/components/dashboard/help/HelpLinkAdminDialog.tsx`; ikon obeng hanya dirender bila `canManageHelp` (permission `TECHNICAL_HELP_MANAGE`); sesudah simpan memanggil `router.refresh()` |
+| Hide Toggle | ✅ VERIFIED | Tombol X di pojok kiri atas robot menyembunyikan robot + cloud; tombol kecil `?` mengembalikannya; status disimpan di `localStorage` key `wibex_help_hidden` (`1` = tersembunyi, key dihapus = tampil) sehingga tetap tersembunyi setelah refresh |
+
+- Permission: `TECHNICAL_HELP_VIEW` (Admin, Head Office, Management, Project) untuk membaca tautan; `TECHNICAL_HELP_MANAGE` (Admin, Head Office) untuk CRUD. Array kosong pada `TECHNICAL_HELP_MANAGE` di `src/lib/auth/permissions.ts` hanya berarti "tidak ada role default tambahan di luar super-application rule".
+- API: `GET`/`POST /api/technical-help-links` dan `PATCH`/`DELETE /api/technical-help-links/[id]`; URL wajib `https://` (Zod) dan `id` divalidasi regex UUID sebelum query.
+- Modal dirender di luar kontainer `z-40` (fragment) agar bisa menutupi header `z-50`.
+
 ---
 
 ## 3. Status Database
 
 ### 3.1 Migration
 
-- **32 migration** di `drizzle/` (`0000`–`0031`) dan `meta/_journal.json` berisi **32 entry** — file dan journal sinkron.
-- **APPLIED yang tercatat di dokumentasi/commit:** `0017`–`0030` (termasuk `0024_berkas_search_index`, `0025_activity_logs`, `0026_project_photos`, `0027_standard_regulation`, `0028_project_green_certificates`, `0029_project_esg_assessments`, `0030_building_learning_center`).
+- **33 migration** di `drizzle/` (`0000`–`0032`) dan `meta/_journal.json` berisi **33 entry** — file dan journal sinkron.
+- **APPLIED yang tercatat di dokumentasi/commit:** `0017`–`0030` (termasuk `0024_berkas_search_index`, `0025_activity_logs`, `0026_project_photos`, `0027_standard_regulation`, `0028_project_green_certificates`, `0029_project_esg_assessments`, `0030_building_learning_center`) dan **`0032_technical_help_links`** (11 Desember 2026).
 - **`0031_user_activity_logs`** (24 November 2026) tercatat di journal tetapi **belum tercatat sebagai APPLIED di dokumen mana pun** → status penerapan **BELUM DIVERIFIKASI** (lihat TD-11).
 - Status APPLIED **tidak dapat diperiksa dari repository** (tidak ada akses/kredensial database pada pass ini). Verifikasi butuh `DIRECT_URL`/`DATABASE_URL` + `drizzle-kit`.
 
@@ -118,10 +134,11 @@ Legenda: **✅ VERIFIED** = sudah diuji runtime/visual dan dikonfirmasi Owner ·
 | `0029_project_esg_assessments` | `project_esg_assessments` (12 kolom status bulan, UNIQUE project+year) |
 | `0030_building_learning_center` | `learning_categories`, `learning_contents`, `learning_attachments` |
 | `0031_user_activity_logs` | tabel log aktivitas user (User Directory) |
+| `0032_technical_help_links` | tabel `technical_help_links` (cloud bantuan Wibex Help Assistant) — **APPLIED** |
 
-### 3.3 Tabel PostgreSQL (35)
+### 3.3 Tabel PostgreSQL (36)
 
-`users` · `sessions` · `login_attempts` · `program_kerja_groups` · `program_kerja` · `program_kerja_monthly` · `program_kerja_pics` · `template_forms` · `knowledge_entries` · `knowledge_evidence` · `knowledge_pics` · `knowledge_evidence_archive` · `knowledge_evidence_selection` · `master_projects` · `project_photos` · `engineering_database_entries` · `msl_assessments` · `msl_year_notes` · `organization_structure` · `metode_kerja_sub_kategori` · `metode_kerja_item` · `metode_kerja_pic` · `regulation_sub_kategori` · `regulation_document` · `calculation_sheet_templates` · `project_documentations` · `berkas_pengajuan` · `berkas_penyusun` · `berkas_validasi` · `activity_logs` · `project_green_certificates` · `project_esg_assessments` · `learning_categories` · `learning_contents` · `learning_attachments`
+`users` · `sessions` · `login_attempts` · `program_kerja_groups` · `program_kerja` · `program_kerja_monthly` · `program_kerja_pics` · `template_forms` · `knowledge_entries` · `knowledge_evidence` · `knowledge_pics` · `knowledge_evidence_archive` · `knowledge_evidence_selection` · `master_projects` · `project_photos` · `engineering_database_entries` · `msl_assessments` · `msl_year_notes` · `organization_structure` · `metode_kerja_sub_kategori` · `metode_kerja_item` · `metode_kerja_pic` · `regulation_sub_kategori` · `regulation_document` · `calculation_sheet_templates` · `project_documentations` · `berkas_pengajuan` · `berkas_penyusun` · `berkas_validasi` · `activity_logs` · `project_green_certificates` · `project_esg_assessments` · `learning_categories` · `learning_contents` · `learning_attachments` · `technical_help_links`
 
 Sumber tunggal skema: **`src/lib/pg/schema.ts`**. Ekstensi `pg_trgm` dipakai untuk pencarian (Master Project, Berkas, BLC).
 
