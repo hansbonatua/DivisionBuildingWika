@@ -1,16 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { TechnicalHelpLinkDto } from "@/lib/technical-help/types";
 import HelpLinkAdminDialog from "./HelpLinkAdminDialog";
 
 // Wibex Help Assistant — floating robot in the dashboard.
 //
-// Two interactions, as specified:
+// Three interactions, as specified:
 //   1. a speech bubble to the LEFT of the robot lists the help links coming
 //      from the database; each item opens its URL in a new tab (all roles);
-//   2. a wrench to the RIGHT of the robot (Admin only) opens the CRUD dialog.
+//   2. a wrench to the RIGHT of the robot (Admin only) opens the CRUD dialog;
+//   3. an X at the TOP-LEFT of the robot hides the assistant, and a small "?"
+//      button brings it back. The choice is remembered in localStorage.
 //
 // `canManageHelp` is computed on the server from the session. This component
 // never reads a role and never guesses: hiding the wrench is presentation only,
@@ -21,6 +23,42 @@ import HelpLinkAdminDialog from "./HelpLinkAdminDialog";
 // dialog saves, it calls router.refresh(), which re-renders that layout and
 // replaces `initialLinks`.
 
+const HIDDEN_STORAGE_KEY = "wibex_help_hidden";
+// Fired in the same tab after a write: the native `storage` event only reaches
+// other tabs, so this keeps every mounted assistant in sync locally.
+const HIDDEN_CHANGE_EVENT = "wibex-help-hidden-change";
+
+function isHiddenInStorage(): boolean {
+  try {
+    return window.localStorage.getItem(HIDDEN_STORAGE_KEY) === "1";
+  } catch {
+    // Private mode or blocked storage: stay visible rather than crash.
+    return false;
+  }
+}
+
+function subscribeToHidden(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(HIDDEN_CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(HIDDEN_CHANGE_EVENT, onChange);
+  };
+}
+
+function writeHidden(hidden: boolean): void {
+  try {
+    if (hidden) {
+      window.localStorage.setItem(HIDDEN_STORAGE_KEY, "1");
+    } else {
+      window.localStorage.removeItem(HIDDEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore: the in-memory subscription still updates this tab.
+  }
+  window.dispatchEvent(new Event(HIDDEN_CHANGE_EVENT));
+}
+
 export default function WibexRobotAssistant({
   initialLinks,
   canManageHelp,
@@ -30,10 +68,35 @@ export default function WibexRobotAssistant({
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
 
+  // Read the saved flag through useSyncExternalStore: the server snapshot is
+  // always "visible", so the first paint matches the server HTML and there is
+  // no hydration mismatch. No state is copied in an effect.
+  const isHidden = useSyncExternalStore(
+    subscribeToHidden,
+    isHiddenInStorage,
+    () => false,
+  );
+
   // No local copy of the list: the server is the single source of truth. After a
   // save the dialog calls router.refresh(), the layout re-reads the rows and
   // this prop is replaced, so the bubble can never drift from the database.
   const links = initialLinks;
+
+  if (isHidden) {
+    return (
+      <div className="fixed right-6 bottom-6 z-40 print:hidden">
+        <button
+          type="button"
+          onClick={() => writeHidden(false)}
+          aria-label="Tampilkan Wibex Help Assistant"
+          title="Tampilkan bantuan Wibex"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-outline bg-white text-lg font-bold text-primary shadow-lg transition-colors hover:bg-secondary hover:text-white"
+        >
+          ?
+        </button>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -102,6 +165,33 @@ export default function WibexRobotAssistant({
           priority={false}
           className="animate-float h-auto w-[104px] drop-shadow-lg sm:w-[132px]"
         />
+
+        {/* Hide: top-left corner of the robot, away from the wrench on the right. */}
+        <button
+          type="button"
+          onClick={() => {
+            setDialogOpen(false);
+            writeHidden(true);
+          }}
+          aria-label="Sembunyikan bantuan Wibex"
+          title="Sembunyikan bantuan"
+          className="absolute -top-1 -left-1 flex h-8 w-8 items-center justify-center rounded-full border border-outline bg-white text-primary shadow-md transition-colors hover:bg-secondary hover:text-white"
+        >
+          <svg
+            aria-hidden="true"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
 
         {canManageHelp ? (
           <button
