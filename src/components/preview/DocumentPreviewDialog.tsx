@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import ImagePageView from "./ImagePageView";
+import OfficePageView from "./OfficePageView";
 import PdfPageView from "./PdfPageView";
 import WatermarkOverlay from "./WatermarkOverlay";
 import { loadPdfjs, PDFJS_STANDARD_FONT_DATA_URL } from "./pdfjs";
@@ -14,7 +15,13 @@ import { loadPdfjs, PDFJS_STANDARD_FONT_DATA_URL } from "./pdfjs";
 // component never builds an API path itself, so Berkas, Regulation and Template
 // & Form can reuse it without touching their own routes.
 
-export type PreviewFileType = "pdf" | "image";
+export type PreviewFileType =
+  | "pdf"
+  | "image"
+  | "word"
+  | "excel"
+  | "ppt"
+  | "unsupported";
 
 type DocumentPreviewDialogProps = {
   isOpen: boolean;
@@ -280,10 +287,25 @@ export default function DocumentPreviewDialog({
           >
             {fileType === "pdf" ? (
               <PdfPreview fileUrl={fileUrl} viewerRef={viewerRef} />
-            ) : (
+            ) : fileType === "image" ? (
               <div className="flex min-h-full items-center justify-center">
                 <ImagePageView fileUrl={fileUrl} alt={title} />
               </div>
+            ) : fileType === "unsupported" ? (
+              <div className="mx-auto mt-12 max-w-md rounded-xl border border-outline bg-white p-5 text-center">
+                <p className="text-sm font-bold text-primary">
+                  Preview tidak tersedia
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-primary/60">
+                  Preview tidak didukung untuk format ini, silakan unduh.
+                </p>
+              </div>
+            ) : (
+              <OfficePageView
+                key={`${fileType}:${fileUrl}`}
+                fileUrl={fileUrl}
+                fileType={fileType}
+              />
             )}
           </div>
           <WatermarkOverlay text={watermarkText} />
