@@ -3,11 +3,11 @@ import path from "node:path";
 import {
   PDFDocument,
   StandardFonts,
-  degrees,
   rgb,
   type PDFFont,
   type PDFPage,
 } from "pdf-lib";
+import { pdfSafeText } from "@/lib/watermark/pdf";
 
 // Server-only PDF engine for Berkas.
 //
@@ -73,7 +73,6 @@ const KODE_BOX_BORDER_WIDTH = 0.5;
 const BLACK = rgb(0, 0, 0);
 const WHITE = rgb(1, 1, 1);
 const GRID_LINE = rgb(0.8, 0.8, 0.8);
-const WATERMARK_GRAY = rgb(0.5, 0.5, 0.5);
 const TITLE_RULE_RED = rgb(1, 0, 0);
 const COVER_FOOTER_BLUE = rgb(0, 0.15, 0.3);
 const COVER_FOOTER_HEIGHT = 35;
@@ -114,15 +113,6 @@ async function loadLogoBytes(): Promise<Uint8Array> {
   );
   cachedLogoBytes = new Uint8Array(file);
   return cachedLogoBytes;
-}
-
-function pdfSafeText(value: string): string {
-  // Standard PDF fonts use WinAnsi. Replacing unsupported code points avoids
-  // pdf-lib throwing on emoji/control characters while preserving Latin text.
-  return value
-    .replace(/\s+/g, " ")
-    .replace(/[^\x20-\x7e\xa0-\xff]/g, "?")
-    .trim();
 }
 
 function formatCoverDate(value: Date | null): string {
@@ -571,52 +561,5 @@ export async function mergePdf(
   return output.save({ useObjectStreams: true });
 }
 
-/**
- * Adds a centered diagonal NIP watermark to every page. The generated PDF is
- * never persisted; this runs in memory for each authenticated download.
- */
-export async function applyWatermark(
-  pdfBytes: Uint8Array,
-  nip: string,
-): Promise<Uint8Array> {
-  const normalizedNip = pdfSafeText(nip);
-  if (!normalizedNip) {
-    throw new Error("NIP is required for watermarking");
-  }
-
-  const doc = await PDFDocument.load(pdfBytes);
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const text = `NIP: ${normalizedNip}`;
-  const angle = Math.PI / 4;
-
-  for (const page of doc.getPages()) {
-    const { width, height } = page.getSize();
-    const size = Math.max(
-      36,
-      Math.min(64, Math.min(width, height) * 0.08),
-    );
-    const textWidth = font.widthOfTextAtSize(text, size);
-    const textHeight = font.heightAtSize(size);
-    const cosine = Math.cos(angle);
-    const sine = Math.sin(angle);
-    const centerX = width / 2;
-    const centerY = height / 2;
-
-    // drawText() rotates around the text origin, not its center. Shift the
-    // origin so the rotated text's center lands on the page center.
-    const x = centerX - (textWidth / 2) * cosine + (textHeight / 2) * sine;
-    const y = centerY - (textWidth / 2) * sine - (textHeight / 2) * cosine;
-
-    page.drawText(text, {
-      x,
-      y,
-      size,
-      font,
-      color: WATERMARK_GRAY,
-      opacity: 0.3,
-      rotate: degrees(45),
-    });
-  }
-
-  return doc.save({ useObjectStreams: true });
-}
+// Re-exported so existing callers and tests keep importing from this module.
+export { applyWatermark } from "@/lib/watermark/pdf";

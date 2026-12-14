@@ -1512,7 +1512,7 @@ export async function getWatermarkedGeneratedPdf(
   );
   let watermarked: Uint8Array;
   try {
-    watermarked = await applyWatermark(generated, nip);
+    watermarked = await applyWatermark(generated, `NIP: ${nip}`);
   } catch {
     throw new BerkasPdfError("Gagal menempelkan watermark pada PDF");
   }

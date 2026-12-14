@@ -82,17 +82,30 @@ export function templateFormBlobPathnameExtension(
 }
 
 /**
- * Safe `Content-Disposition` value for a download. Always an attachment, with
- * an ASCII fallback plus RFC 5987 encoding so non-ASCII names survive.
+ * Safe `Content-Disposition` value, with an ASCII fallback plus RFC 5987
+ * encoding so non-ASCII names survive and header injection is impossible.
  */
-export function contentDispositionAttachment(fileName: string): string {
+function contentDisposition(
+  type: "inline" | "attachment",
+  fileName: string,
+): string {
   const cleaned = fileName
     .replace(/[\u0000-\u001f\u007f]/g, "")
     .replace(/["\\]/g, "")
     .trim();
   const safeName = cleaned.length > 0 ? cleaned : "template-form";
   const asciiFallback = safeName.replace(/[^\x20-\x7e]/g, "_") || "document";
-  return `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(
+  return `${type}; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(
     safeName,
   )}`;
+}
+
+/** Download disposition: the browser saves the file. */
+export function contentDispositionAttachment(fileName: string): string {
+  return contentDisposition("attachment", fileName);
+}
+
+/** Preview disposition: the browser renders the file when it can. */
+export function contentDispositionInline(fileName: string): string {
+  return contentDisposition("inline", fileName);
 }
