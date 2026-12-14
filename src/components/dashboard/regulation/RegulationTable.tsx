@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import type {
   RegulationDocumentDto,
   RegulationSubKategoriDto,
@@ -9,6 +9,11 @@ import {
   formatRegulationFileSize,
   regulationFileTypeLabel,
 } from "@/components/dashboard/regulation/regulation-ui";
+import DocumentPreviewDialog from "@/components/preview/DocumentPreviewDialog";
+import {
+  previewFileTypeFromFileName,
+  previewWatermarkText,
+} from "@/components/preview/file-type";
 
 // New Standard & Regulation table. It deliberately shares no component with
 // Metode Kerja Standar: the hierarchy here is only two levels (sub-kategori and
@@ -26,6 +31,25 @@ function FileBadge({ fileName }: { fileName: string }) {
     <span className="inline-flex shrink-0 items-center rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-secondary">
       {regulationFileTypeLabel(fileName)}
     </span>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
   );
 }
 
@@ -144,6 +168,7 @@ function SubKategoriActions({
 export default function RegulationTable({
   subKategori,
   canManage,
+  nip,
   onAddSubKategori,
   onAddDocument,
   onEditSubKategori,
@@ -153,6 +178,7 @@ export default function RegulationTable({
 }: {
   subKategori: RegulationSubKategoriDto[];
   canManage: boolean;
+  nip: string;
   onAddSubKategori: () => void;
   onAddDocument: (sub: RegulationSubKategoriDto) => void;
   onEditSubKategori: (sub: RegulationSubKategoriDto) => void;
@@ -166,8 +192,12 @@ export default function RegulationTable({
     document: RegulationDocumentDto,
   ) => void;
 }) {
+  const [previewDocument, setPreviewDocument] =
+    useState<RegulationDocumentDto | null>(null);
+
   return (
-    <div className="overflow-x-auto rounded-2xl border border-outline/60 bg-white shadow-sm">
+    <>
+      <div className="overflow-x-auto rounded-2xl border border-outline/60 bg-white shadow-sm">
       <table className="w-full min-w-[1080px] border-collapse text-left">
         <caption className="sr-only">
           Standard &amp; Regulation. {subKategori.length} sub-kategori. Tabel
@@ -306,6 +336,15 @@ export default function RegulationTable({
                       </td>
                       <td className={`${actionBodyCell} text-right`}>
                         <div className={actionCell}>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewDocument(document)}
+                            aria-label={`Preview ${document.nama}`}
+                            title={`Preview ${document.file_name}`}
+                            className={iconButton}
+                          >
+                            <EyeIcon />
+                          </button>
                           <a
                             href={`/api/regulation/document/${document.id}/file`}
                             aria-label={`Unduh ${document.nama}`}
@@ -348,6 +387,18 @@ export default function RegulationTable({
           )}
         </tbody>
       </table>
-    </div>
+      </div>
+
+      {previewDocument ? (
+        <DocumentPreviewDialog
+          isOpen
+          onClose={() => setPreviewDocument(null)}
+          title={previewDocument.nama}
+          fileUrl={`/api/regulation/document/${previewDocument.id}/file?preview=1`}
+          fileType={previewFileTypeFromFileName(previewDocument.file_name)}
+          watermarkText={previewWatermarkText(nip)}
+        />
+      ) : null}
+    </>
   );
 }

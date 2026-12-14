@@ -27,6 +27,7 @@ export default async function RegulationDisiplinRoutePage({
       disiplinSlug={disiplin.slug}
       disiplinName={disiplin.name}
       canManage={canManageRegulation(role)}
+      nip={user?.nip ?? ""}
     />
   );
 }

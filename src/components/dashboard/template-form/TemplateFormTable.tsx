@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { canManageTemplateForm } from "@/lib/template-form/access";
 import { templateFormFileKind } from "@/lib/template-form/file-meta";
+import DocumentPreviewDialog from "@/components/preview/DocumentPreviewDialog";
+import {
+  previewFileTypeFromFileName,
+  previewWatermarkText,
+} from "@/components/preview/file-type";
 import TemplateFormFileBadge from "./TemplateFormFileBadge";
 
 type TemplateFormApiItem = {
@@ -72,10 +77,15 @@ function TableSkeleton() {
 
 export default function TemplateFormTable({
   currentUserRole,
+  nip,
 }: {
   currentUserRole: string;
+  nip: string;
 }) {
   const [rows, setRows] = useState<TemplateFormApiItem[]>([]);
+  const [previewItem, setPreviewItem] = useState<TemplateFormApiItem | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
@@ -349,27 +359,52 @@ export default function TemplateFormTable({
                                   {uploadedFileName}
                                 </span>
                               </div>
-                              <a
-                                href={`/api/template-form/${item.id}/file`}
-                                className="inline-flex items-center gap-1.5 rounded border border-outline/50 px-2.5 py-1 text-[11px] font-bold text-secondary transition-colors hover:bg-secondary hover:text-white"
-                              >
-                                <span>Unduh</span>
-                                <svg
-                                  width="12"
-                                  height="12"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  aria-hidden="true"
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewItem(item)}
+                                  aria-label={`Preview ${item.name}`}
+                                  title={`Preview ${uploadedFileName}`}
+                                  className="inline-flex items-center gap-1.5 rounded border border-outline/50 px-2.5 py-1 text-[11px] font-bold text-secondary transition-colors hover:bg-secondary hover:text-white"
                                 >
-                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                  <path d="m7 10 5 5 5-5" />
-                                  <path d="M12 15V3" />
-                                </svg>
-                              </a>
+                                  <span>Preview</span>
+                                  <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden="true"
+                                  >
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                  </svg>
+                                </button>
+                                <a
+                                  href={`/api/template-form/${item.id}/file`}
+                                  className="inline-flex items-center gap-1.5 rounded border border-outline/50 px-2.5 py-1 text-[11px] font-bold text-secondary transition-colors hover:bg-secondary hover:text-white"
+                                >
+                                  <span>Unduh</span>
+                                  <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden="true"
+                                  >
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <path d="m7 10 5 5 5-5" />
+                                    <path d="M12 15V3" />
+                                  </svg>
+                                </a>
+                              </div>
                             </div>
                           ) : fileUrl ? (
                             <div className="flex flex-col items-start gap-1.5">
@@ -441,6 +476,17 @@ export default function TemplateFormTable({
           </div>
         </section>
       )}
+
+      {previewItem ? (
+        <DocumentPreviewDialog
+          isOpen
+          onClose={() => setPreviewItem(null)}
+          title={previewItem.name}
+          fileUrl={`/api/template-form/${previewItem.id}/file?preview=1`}
+          fileType={previewFileTypeFromFileName(previewItem.fileName)}
+          watermarkText={previewWatermarkText(nip)}
+        />
+      ) : null}
     </div>
   );
 }

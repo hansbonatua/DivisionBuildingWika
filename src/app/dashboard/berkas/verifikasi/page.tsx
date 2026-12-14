@@ -19,6 +19,7 @@ export default async function BerkasVerifikasiRoute() {
     <BerkasVerifikasiPage
       isAdmin={isAdmin(user.role)}
       canValidate={canValidate}
+      nip={user.nip ?? ""}
     />
   );
 }

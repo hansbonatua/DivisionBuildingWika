@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import BerkasPagination from "@/components/dashboard/berkas/BerkasPagination";
 import BerkasRejectDialog from "@/components/dashboard/berkas/BerkasRejectDialog";
 import BerkasTtdDialog from "@/components/dashboard/berkas/BerkasTtdDialog";
-import PdfViewerModal from "@/components/dashboard/berkas/PdfViewerModal";
 import { readApiErrorMessage } from "@/components/dashboard/berkas/client";
+import DocumentPreviewDialog from "@/components/preview/DocumentPreviewDialog";
+import { previewWatermarkText } from "@/components/preview/file-type";
 import {
   BERKAS_STATUS_LABELS,
   berkasStatusClass,
@@ -26,9 +27,11 @@ type TtdTarget = { berkas: BerkasDto; urutan: 1 | 2 };
 export default function BerkasVerifikasiPage({
   isAdmin,
   canValidate,
+  nip,
 }: {
   isAdmin: boolean;
   canValidate: boolean;
+  nip: string;
 }) {
   const [records, setRecords] = useState<BerkasDto[]>([]);
   const [assignments, setAssignments] = useState<BerkasAssignmentDto[]>([]);
@@ -383,7 +386,14 @@ export default function BerkasVerifikasiPage({
       </div>
 
       {viewBerkas ? (
-        <PdfViewerModal berkas={viewBerkas} onClose={() => setViewBerkas(null)} />
+        <DocumentPreviewDialog
+          isOpen
+          onClose={() => setViewBerkas(null)}
+          title={viewBerkas.judul}
+          fileUrl={`/api/berkas/${viewBerkas.id}/view`}
+          fileType="pdf"
+          watermarkText={previewWatermarkText(nip)}
+        />
       ) : null}
       {ttdTarget ? (
         <BerkasTtdDialog

@@ -5,11 +5,12 @@ import BerkasDeleteDialog from "@/components/dashboard/berkas/BerkasDeleteDialog
 import BerkasFormDialog from "@/components/dashboard/berkas/BerkasFormDialog";
 import BerkasPagination from "@/components/dashboard/berkas/BerkasPagination";
 import BerkasRevisiDialog from "@/components/dashboard/berkas/BerkasRevisiDialog";
-import PdfViewerModal from "@/components/dashboard/berkas/PdfViewerModal";
 import {
   downloadBerkasFile,
   readApiErrorMessage,
 } from "@/components/dashboard/berkas/client";
+import DocumentPreviewDialog from "@/components/preview/DocumentPreviewDialog";
+import { previewWatermarkText } from "@/components/preview/file-type";
 import {
   BERKAS_STATUS_LABELS,
   berkasStatusClass,
@@ -35,11 +36,13 @@ export default function BerkasAjukanPage({
   canCreate,
   canDelete,
   isAdmin,
+  nip,
 }: {
   currentUser: { id: string; name: string; position: string };
   canCreate: boolean;
   canDelete: boolean;
   isAdmin: boolean;
+  nip: string;
 }) {
   const [records, setRecords] = useState<BerkasDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -453,10 +456,17 @@ export default function BerkasAjukanPage({
         />
       ) : null}
       {viewBerkas ? (
-        <PdfViewerModal
-          berkas={viewBerkas.berkas}
-          type={viewBerkas.type}
+        <DocumentPreviewDialog
+          isOpen
           onClose={() => setViewBerkas(null)}
+          title={viewBerkas.berkas.judul}
+          fileUrl={
+            viewBerkas.type === "generated"
+              ? `/api/berkas/${viewBerkas.berkas.id}/view?type=generated`
+              : `/api/berkas/${viewBerkas.berkas.id}/view`
+          }
+          fileType="pdf"
+          watermarkText={previewWatermarkText(nip)}
         />
       ) : null}
       {revisionTarget ? (

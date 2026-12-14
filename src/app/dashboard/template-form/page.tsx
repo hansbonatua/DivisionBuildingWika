@@ -11,5 +11,5 @@ export default async function TemplateFormPage() {
   if (!canViewTemplateForm(user.role)) {
     redirect("/dashboard");
   }
-  return <TemplateFormTable currentUserRole={user.role} />;
+  return <TemplateFormTable currentUserRole={user.role} nip={user.nip ?? ""} />;
 }

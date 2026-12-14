@@ -16,6 +16,7 @@ export default async function BerkasAjukanRoute() {
       canCreate={canCreateBerkas(user.role)}
       canDelete={canDeleteBerkas(user.role)}
       isAdmin={isAdmin(user.role)}
+      nip={user.nip ?? ""}
     />
   );
 }

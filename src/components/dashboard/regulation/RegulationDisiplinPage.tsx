@@ -50,11 +50,13 @@ export default function RegulationDisiplinPage({
   disiplinSlug,
   disiplinName,
   canManage,
+  nip,
 }: {
   disiplinKey: RegulationDisiplinKey;
   disiplinSlug: string;
   disiplinName: string;
   canManage: boolean;
+  nip: string;
 }) {
   const [detail, setDetail] = useState<RegulationDisiplinDetailDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -288,6 +290,7 @@ export default function RegulationDisiplinPage({
         <RegulationTable
           subKategori={subKategori}
           canManage={canManage}
+          nip={nip}
           onAddSubKategori={() =>
             setDialog({ kind: "sub-kategori", mode: "create" })
           }
