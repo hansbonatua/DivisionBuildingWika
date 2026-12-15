@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import { getPgDb, type PgDatabase } from "@/lib/pg/client";
 import {
   masterProjects,
@@ -6,6 +6,7 @@ import {
   users,
   type NewPgMasterProject,
 } from "@/lib/pg/schema";
+import type { MasterProjectStatus } from "@/lib/master-project/schema";
 import { ADMIN_ROLE, HEAD_OFFICE_ROLE } from "@/lib/users/roles";
 
 export type MasterProjectRow = {
@@ -13,6 +14,7 @@ export type MasterProjectRow = {
   name: string;
   location: string;
   year: number;
+  status: string;
   picUserId: string;
   picName: string;
   createdBy: string;
@@ -33,7 +35,7 @@ export type MasterProjectPicOptionRow = {
 };
 
 export type MasterProjectMutableData = Partial<
-  Pick<NewPgMasterProject, "name" | "location" | "year" | "picUserId">
+  Pick<NewPgMasterProject, "name" | "location" | "year" | "status" | "picUserId">
 >;
 
 const masterProjectColumns = {
@@ -41,6 +43,7 @@ const masterProjectColumns = {
   name: masterProjects.name,
   location: masterProjects.location,
   year: masterProjects.year,
+  status: masterProjects.status,
   picUserId: masterProjects.picUserId,
   picName: users.name,
   createdBy: masterProjects.createdBy,
@@ -54,36 +57,53 @@ function escapeLikePattern(value: string): string {
 
 export async function listMasterProjects({
   q,
+  year,
+  status,
 }: {
   q?: string;
+  year?: number;
+  status?: MasterProjectStatus;
 } = {}): Promise<MasterProjectRow[]> {
   const search = q?.trim();
+  const conditions = [];
+
+  if (search) {
+    const pattern = `%${escapeLikePattern(search)}%`;
+    conditions.push(
+      or(
+        ilike(masterProjects.name, pattern),
+        ilike(masterProjects.location, pattern),
+      ),
+    );
+  }
+  if (year !== undefined) {
+    conditions.push(eq(masterProjects.year, year));
+  }
+  if (status !== undefined) {
+    conditions.push(eq(masterProjects.status, status));
+  }
+
   const query = getPgDb()
     .select(masterProjectColumns)
     .from(masterProjects)
     .innerJoin(users, eq(masterProjects.picUserId, users.id));
 
-  if (search) {
-    const pattern = `%${escapeLikePattern(search)}%`;
-    return query
-      .where(
-        or(
-          ilike(masterProjects.name, pattern),
-          ilike(masterProjects.location, pattern),
-        ),
-      )
-      .orderBy(
-        asc(masterProjects.name),
-        asc(masterProjects.location),
-        asc(masterProjects.id),
-      );
-  }
+  const filtered =
+    conditions.length > 0 ? query.where(and(...conditions)) : query;
 
-  return query.orderBy(
+  return filtered.orderBy(
     asc(masterProjects.name),
     asc(masterProjects.location),
     asc(masterProjects.id),
   );
+}
+
+export async function listMasterProjectYears(): Promise<number[]> {
+  const rows = await getPgDb()
+    .selectDistinct({ year: masterProjects.year })
+    .from(masterProjects)
+    .orderBy(desc(masterProjects.year));
+  return rows.map((row) => row.year);
 }
 
 export async function getMasterProjectById(

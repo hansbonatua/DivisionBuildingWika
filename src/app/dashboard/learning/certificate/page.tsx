@@ -4,9 +4,9 @@ export default function CertificatePage() {
   return (
     <LearningCardGrid
       type="certificate"
-      title="Certificate"
+      title="Informasi"
       description="Sertifikasi dan pencapaian kompetensi. Klik card untuk membuka tautan sertifikat pada tab baru."
-      emptyMessage="Belum ada Certificate yang dipublikasikan."
+      emptyMessage="Belum ada Informasi yang dipublikasikan."
     />
   );
 }

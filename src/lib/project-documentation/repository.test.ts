@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  buildMasterProjectFilterConditions,
   buildProjectDocumentationWrite,
   type ProjectDocumentationRecord,
 } from "@/lib/project-documentation/repository";
@@ -40,6 +41,44 @@ function existing(
     ...overrides,
   };
 }
+
+function sqlParamValues(condition: unknown): unknown[] {
+  const chunks = (condition as { queryChunks?: unknown[] }).queryChunks ?? [];
+  return chunks
+    .map((chunk) => (chunk as { value?: unknown }).value)
+    .filter((value) => typeof value === "string" || typeof value === "number");
+}
+
+describe("PDOC project filter conditions", () => {
+  it("returns no condition when no project filter is set", () => {
+    assert.equal(buildMasterProjectFilterConditions().length, 0);
+    assert.equal(buildMasterProjectFilterConditions({}).length, 0);
+  });
+
+  it("builds an AND-ready condition for project year only", () => {
+    const conditions = buildMasterProjectFilterConditions({ projectYear: 2026 });
+    assert.equal(conditions.length, 1);
+    assert.deepEqual(sqlParamValues(conditions[0]), [2026]);
+  });
+
+  it("builds conditions for project status only", () => {
+    const conditions = buildMasterProjectFilterConditions({
+      projectStatus: "on_progress",
+    });
+    assert.equal(conditions.length, 1);
+    assert.deepEqual(sqlParamValues(conditions[0]), ["on_progress"]);
+  });
+
+  it("combines project year and project status", () => {
+    const conditions = buildMasterProjectFilterConditions({
+      projectYear: 2025,
+      projectStatus: "finish",
+    });
+    assert.equal(conditions.length, 2);
+    assert.deepEqual(sqlParamValues(conditions[0]), [2025]);
+    assert.deepEqual(sqlParamValues(conditions[1]), ["finish"]);
+  });
+});
 
 describe("PDOC write transition", () => {
   it("creates a row and audits every non-null week", () => {

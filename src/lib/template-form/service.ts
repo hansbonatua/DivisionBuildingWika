@@ -292,9 +292,11 @@ async function deleteTemplateFormBlobBestEffort(pathname: string): Promise<void>
 
 export async function listTemplateForms(
   actor: TemplateFormActor,
+  query?: { q?: string },
 ): Promise<TemplateFormItem[]> {
   assertViewAccess(actor);
-  const rows = await listTemplateFormRows();
+  const search = query?.q?.trim() || undefined;
+  const rows = await listTemplateFormRows({ search });
   return rows.map(toItem);
 }
 

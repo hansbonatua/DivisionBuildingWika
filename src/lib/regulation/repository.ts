@@ -35,10 +35,12 @@ export type RegulationDocumentRow = {
   kode: string;
   nama: string;
   sortOrder: number;
-  filePathname: string;
-  fileName: string;
-  fileMimeType: string;
-  fileSizeBytes: number;
+  filePathname: string | null;
+  fileName: string | null;
+  fileMimeType: string | null;
+  fileSizeBytes: number | null;
+  sourceType: string | null;
+  linkUrl: string | null;
   note: string | null;
   createdById: string;
   updatedById: string | null;
@@ -72,10 +74,12 @@ export type RegulationDocumentInsert = {
   kode: string;
   nama: string;
   sortOrder: number;
-  filePathname: string;
-  fileName: string;
-  fileMimeType: string;
-  fileSizeBytes: number;
+  filePathname: string | null;
+  fileName: string | null;
+  fileMimeType: string | null;
+  fileSizeBytes: number | null;
+  sourceType?: string | null;
+  linkUrl?: string | null;
   note: string | null;
   createdBy: string;
 };
@@ -84,10 +88,12 @@ export type RegulationDocumentUpdate = {
   kode?: string;
   nama?: string;
   note?: string | null;
-  filePathname?: string;
-  fileName?: string;
-  fileMimeType?: string;
-  fileSizeBytes?: number;
+  filePathname?: string | null;
+  fileName?: string | null;
+  fileMimeType?: string | null;
+  fileSizeBytes?: number | null;
+  sourceType?: string | null;
+  linkUrl?: string | null;
   updatedBy: string;
 };
 
@@ -114,6 +120,8 @@ const documentColumns = {
   fileName: regulationDocument.fileName,
   fileMimeType: regulationDocument.fileMimeType,
   fileSizeBytes: regulationDocument.fileSizeBytes,
+  sourceType: regulationDocument.sourceType,
+  linkUrl: regulationDocument.linkUrl,
   note: regulationDocument.note,
   createdById: regulationDocument.createdBy,
   updatedById: regulationDocument.updatedBy,

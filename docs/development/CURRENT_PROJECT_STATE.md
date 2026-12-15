@@ -7,13 +7,13 @@
 | Field | Nilai |
 |---|---|
 | Terakhir diperbarui | **15 Desember 2026** |
-| HEAD | **`9b3f9e4`** — `feat(preview): add dynamic office document rendering (word, excel, ppt)` (14 Dec 2026, 16:26 +0700) |
+| HEAD | **`df61db7`** — `Feat(Core- enterprise):Project Achrive develop` (15 Dec 2026, 09:46 +0700) |
 | Branch | `main` |
-| Working tree | **ADA PERUBAHAN BELUM DI-COMMIT** — 14 entri `git status`: 7 modified (`drizzle/meta/_journal.json`, `src/lib/pg/schema.ts`, `src/lib/auth/permissions.ts`, `src/components/dashboard/DashboardSidebar.tsx`, dan 3 dokumen governance) + 7 untracked (file Sub-fase 1 + 2 Project Archive: SQL/snapshot 0033, `src/app/api/project-archives/`, `src/app/dashboard/project-archive/`, `src/components/dashboard/project-archive/`, `projectArchiveSidebar.test.ts`, `src/lib/project-archive/`); pass ini tidak melakukan commit/push |
+| Working tree | **ADA PERUBAHAN BELUM DI-COMMIT** — revisi Master Project + revisi PDOC + submenu Gallery Project + search nama Template & Form + revisi Green Building CMS (opsi level Pratama/Madya/Utama, default Certified, badge level landing, preview CMS) + penonaktifan sementara Calculation Sheet Template dan 3 submenu Standard & Regulation via comment + 3 dokumen governance; 80 entri `git status`: 63 modified + 17 untracked (rincian ada di `DEVELOPMENT_MASTER_LOG.md` entri `DL-2026-12-15-02` s.d. `DL-2026-12-15-09`); pass dokumentasi ini hanya menyentuh 3 dokumen; tidak ada commit/push |
 | Status remote | tidak diperiksa pada pass ini (tidak ada `git fetch`); asumsikan HEAD lokal = yang akan di-push Owner |
-| Migration | **34 file** `drizzle/0000`–`0033` + `meta/_journal.json` **34 entry**; `0032_technical_help_links` **APPLIED**; `0033_project_archives` **BELUM APPLIED** (hanya file SQL + snapshot + journal; tidak ada akses DB untuk verifikasi) |
-| Test | **377/377 PASS** (79 suite, 54 file test) — 15 Desember 2026 |
-| Build | **PASS** (`npm run build`, exit 0, `output: "standalone"`; route Project Archive terbentuk) — 15 Desember 2026 |
+| Migration | **36 file** `drizzle/0000`–`0035` + `meta/_journal.json` **36 entry**; `0032_technical_help_links` **APPLIED**; `0033_project_archives` **APPLIED di lokal** (laporan Owner, 15 Desember 2026); `0034_master_project_status` **APPLIED di lokal** (laporan Owner, 15 Desember 2026); `0035_project_gallery` **APPLIED di lokal** (laporan Owner, 15 Desember 2026) — metode `drizzle-kit migrate`, tanpa error, journal database 36 entry; **status produksi perlu verifikasi**; search Template & Form **tidak menambah migration**; revisi Green Building CMS (opsi level) **tidak menambah migration** — `level` tetap string bebas di Zod/Mongo; penonaktifan sementara CST + 3 submenu Regulation via comment **tidak menambah migration** dan **tidak mengubah DB/CHECK/permission** |
+| Test | **377/377 PASS** (78 suite, 62 file test) — 15 Desember 2026; turun dari 427/427 (92 suite) karena test CST di-comment |
+| Build | **PASS** (`npm run build`, exit 0, `output: "standalone"`; route Project Archive + `/dashboard/project-documentation/gallery` + `/dashboard/template-form` + perubahan Green Building CMS (landing + preview) terbentuk) — 15 Desember 2026 |
 | Storage | **MinIO (S3-compatible)** — bucket `wibex-public` (baca anonim) dan `wibex-private` (privat); upload via presigned PUT 10 menit, download privat via route ber-guard |
 
 ---
@@ -28,7 +28,7 @@
 **Status keseluruhan: `PRODUCTION-READY untuk modul core yang sudah diverifikasi` + 7 area `IMPLEMENTED BUT NOT FULLY VERIFIED`.**
 
 - 14 modul/area berstatus **IMPLEMENTED & VERIFIED** (sebagian besar lewat runtime 4 role yang dikonfirmasi Owner).
-- 7 area sudah selesai secara kode dan static-check PASS, tetapi **belum diverifikasi visual/runtime di Vercel**: Standard & Regulation, Sertifikasi Green Building, Penilaian ESG, Building Learning Center, Project Archive (Archive + Control Archive), Dashboard SASAA (+ Kelola Foto), dan revisi tampilan terbaru (sidebar, kartu SASAA, menu INNOVATION).
+- 7 area sudah selesai secara kode dan static-check PASS, tetapi **belum diverifikasi visual/runtime di Vercel**: Standard & Regulation, Sertifikasi Green Building, Penilaian ESG, Building Learning Center, Project Archive (Archive + Control Archive), Dashboard SASAA (+ Kelola Foto), dan revisi tampilan terbaru (sidebar, kartu SASAA, menu INNOVATION); ditambah revisi Master Project (status + filter tahun/status), revisi PDOC (filter tahun/status proyek + badge), submenu Gallery Project (CRUD Admin & Head Office), search nama Template & Form, dan revisi Green Building CMS (opsi level Pratama/Madya/Utama, default Certified di form, badge level di landing, baris `Level:` di preview CMS).
 - Tidak ada modul besar yang belum dimulai. Tidak ada temuan CRITICAL yang terbuka.
 
 > **Peta jalan pengembangan:** lihat [`ROADMAP.md`](./ROADMAP.md) — Fase 1 (Development) **selesai**, posisi proyek saat ini di **Fase 2 (Deployment & Stabilization)**, dilanjutkan Fase 3 (Review & Iteration) dan Fase 4 (Future Enhancements).
@@ -38,14 +38,14 @@
 | Metrik | Jumlah |
 |---|---|
 | Modul dashboard (`src/app/dashboard/*`) | 21 folder modul |
-| Route handler API (`src/app/api/**/route.ts`) | 109 |
-| Halaman (`page.tsx`) | 72 |
-| Komponen `.tsx` | 155 |
-| File test | 54 (79 suite, 377 test) |
-| Permission RBAC | 43 |
-| Tabel PostgreSQL | 37 |
+| Route handler API (`src/app/api/**/route.ts`) | 111 |
+| Halaman (`page.tsx`) | 73 |
+| Komponen `.tsx` | 159 |
+| File test | 62 (78 suite, 377 test; turun 50 test/14 suite karena test CST di-comment) |
+| Permission RBAC | 44 |
+| Tabel PostgreSQL | 38 |
 | Koleksi MongoDB | 5 |
-| Migration | 34 (0000–0033) |
+| Migration | 36 (0000–0035) |
 
 ---
 
@@ -59,7 +59,7 @@ Legenda: **✅ VERIFIED** = sudah diuji runtime/visual dan dikonfirmasi Owner ·
 |---|---|---|
 | Landing page publik (Hero, About, Projects, Green Building, Social, Clients, Footer) | ✅ VERIFIED | `src/app/page.tsx`, `src/components/landing/*`; data via `GET /api/<modul>/public`, empty-first (tanpa konten karangan) |
 | Navbar landing: HOME, ABOUT, OUR PROJECT, SUSTAINABILITY, **INNOVATION** | 🟡 NOT FULLY VERIFIED (khusus INNOVATION) | `src/components/landing/Navbar.tsx`; SUSTAINABILITY + INNOVATION (`https://im.dewika.id`) `target="_blank"` + `rel="noopener noreferrer"` + ikon ↗, desktop & menu HP; static check PASS, visual belum dicek |
-| CMS Hero / Our Project / Green Building / Media Sosial / Our Client | ✅ VERIFIED | MongoDB + bucket MinIO publik; **feed publik Green Building CMS masih 0 item** (lihat TD-05) |
+| CMS Hero / Our Project / Green Building / Media Sosial / Our Client | ✅ VERIFIED | MongoDB + bucket MinIO publik; **feed publik Green Building CMS masih 0 item** (lihat TD-05). Revisi 15 Desember 2026 (Green Building CMS): opsi level `Pratama`, `Madya`, `Utama` ditambahkan di belakang `Platinum`, `Gold`, `Silver`, `Certified` (`src/lib/demo/green-building.ts`); default form create disamakan dengan default Zod menjadi `Certified` (`DEFAULT_LEVEL_OPTION`); landing menampilkan badge level di bawah nama proyek hanya bila level tidak kosong (`src/lib/green-buildings/landing-mapper.ts` + `src/components/landing/GreenBuilding.tsx`); preview CMS menampilkan baris `Level: ...` (`CertificatePreview.tsx`). `level` tetap string bebas di Zod/Mongo (bukan enum) sehingga nilai baru otomatis valid; `findPublishedPublic` sudah mengirim `level` sejak sebelumnya; tanpa perubahan API/schema/migration/RBAC; **revisi level menunggu verifikasi visual (masuk TD-03)** |
 | Upload gambar CMS + cleanup referensi | ✅ VERIFIED | `src/lib/cms/*`, `src/lib/storage/public-image.ts` |
 
 ### 2.2 Core Enterprise
@@ -67,26 +67,27 @@ Legenda: **✅ VERIFIED** = sudah diuji runtime/visual dan dikonfirmasi Owner ·
 | Modul | Status | Bukti / Catatan |
 |---|---|---|
 | Auth (NIP + password), sesi opaque, lockout | ✅ VERIFIED | `src/lib/auth/*`; bcrypt cost 12, cookie `wibex_session`, 5 gagal/15 menit |
-| RBAC + User Directory (+ posisi Manager, activity log, proteksi admin terakhir, foto profil) | ✅ VERIFIED | `src/lib/auth/permissions.ts` (43 permission, 3 lapis); migration `0025_activity_logs`, `0031_user_activity_logs` |
+| RBAC + User Directory (+ posisi Manager, activity log, proteksi admin terakhir, foto profil) | ✅ VERIFIED | `src/lib/auth/permissions.ts` (44 permission, 3 lapis); migration `0025_activity_logs`, `0031_user_activity_logs` |
 | Profil mandiri (`/dashboard/profile/edit`) | ✅ VERIFIED | termasuk upload foto profil ≤2 MB (jpeg/png/webp) |
 | Program Kerja (+ RI/catatan/evidence, Summary, PDF) | ✅ VERIFIED | runtime 4 role dikonfirmasi Owner |
-| Template & Form (link + upload dokumen privat) | ✅ VERIFIED | bucket MinIO privat, download via route ber-guard |
-| Master Project (direktori proyek kanonik) | ✅ VERIFIED | GIN trigram, sumber baris modul lain |
+| Template & Form (link + upload dokumen privat) | ✅ VERIFIED | bucket MinIO privat, download via route ber-guard. Revisi 15 Desember 2026: search nama (`q` opsional, server-side, debounce 300 ms, tombol Reset, empty state "Tidak ada hasil."); hanya kolom `name` yang dicari (tidak ada kolom judul); tanpa migration, tanpa pagination, sidebar/RBAC tidak berubah; **search menunggu cek visual (masuk TD-03)** |
+| Master Project (direktori proyek kanonik) | ✅ VERIFIED | GIN trigram, sumber baris modul lain. Revisi 15 Desember 2026: kolom `status` (`finish` / `on_progress`, default `finish`), `year` diperketat 2000–2100, filter Tahun + Status di daftar, field Status di form; migration `0034_master_project_status` APPLIED di lokal (laporan Owner, 15 Desember 2026; status produksi perlu verifikasi); **revisi status/filter menunggu cek visual (masuk TD-03)** |
 | Engineering Databases (6 kategori + summary) | ✅ VERIFIED | — |
 | MSL Engineering (bulanan, skor, PDF V2.5) | ✅ VERIFIED · **frozen** | jangan refactor tanpa instruksi Owner |
 | Struktur Organisasi | ✅ VERIFIED · **frozen** | jangan refactor tanpa instruksi Owner |
 | Knowledge Management V2 (Lesson Learn, Best Practice/KI-KM, VA/VE) | ✅ VERIFIED | V1→V2 drop+rebuild; RBAC 4 role PASS 9 Nov 2026 |
 | Metode Kerja Standar (6 disiplin A–F, multi PIC, reorder, PDF) | ✅ VERIFIED | RBAC 4 role PASS 9 Nov 2026 |
-| Calculation Sheet Template (7 kategori, inline edit) | ✅ VERIFIED | runtime browser 4 role PASS 10 Nov 2026 |
-| Project Documentation (Rekap Bulanan + Summary 12 bulan) | ✅ VERIFIED | runtime browser 4 role PASS 10 Nov 2026 |
+| Calculation Sheet Template (7 kategori, inline edit) | ⏸️ DINONAKTIFKAN SEMENTARA (comment, 15 Desember 2026) | seluruh 21 file modul di-comment + stub `notFound()`/404 agar build valid; route/page tidak dapat diakses; sidebar tidak menampilkan accordion CST; tabel `calculation_sheet_templates` dan data DB tetap; permission tetap; uncomment untuk restore. Riwayat: runtime browser 4 role PASS 10 Nov 2026; lihat `DL-2026-12-15-09` |
+| Project Documentation (Rekap Bulanan + Summary 12 bulan) | ✅ VERIFIED | runtime browser 4 role PASS 10 Nov 2026. Revisi 15 Desember 2026: filter `project_year` + `project_status` di Rekap & Summary, badge status proyek, respons `project_status` + `project_available_years` (additive; `available_years` lama tetap tahun dokumentasi), Export PDF ikut filter; **revisi filter/badge menunggu cek visual (masuk TD-03)**; submenu baru **Gallery Project** ditambahkan |
+| Gallery Project (submenu PDOC) | 🟡 NOT FULLY VERIFIED | tabel independen `project_gallery` (nama proyek input manual + link `https://`), CRUD Admin & Head Office (`PROJECT_GALLERY_MANAGE`), baca reuse `DOCUMENTATION_VIEW`, API `/api/project-gallery` + `/api/project-gallery/[id]`, halaman `/dashboard/project-documentation/gallery`, item sidebar setelah Summary Report, migration `0035_project_gallery` (APPLIED di lokal, laporan Owner 15 Desember 2026; status produksi perlu verifikasi); tanpa pagination, search `q` opsional; static check + build PASS; visual/runtime Vercel belum dicek (masuk TD-03) |
 | Berkas (Ajukan, Verifikasi, PDF cover, watermark NIP, reject/revisi, TTD inline) | ✅ VERIFIED (Production-Ready) | Sprint 1 runtime Vercel PASS 10 Nov 2026; TTD inline runtime PASS 24 Nov 2026 |
 | Dashboard Welcoming (`/dashboard`) | ✅ VERIFIED | commit `eb77e1c`, `activity_logs` |
 | Dashboard SASAA (6 grafik bulanan, tabel KM, banner GB, kartu kelengkapan Eng DB) + Kelola Foto | 🟡 NOT FULLY VERIFIED | backend + UI selesai; visual Vercel belum dicek |
-| Standard & Regulation (5 submenu, tabel berjenjang, upload privat ≤20 MB) | 🟡 NOT FULLY VERIFIED | migration `0027`; visual + upload nyata belum dicek |
+| Standard & Regulation (5 submenu; 2 aktif, 3 dinonaktifkan sementara) | 🟡 NOT FULLY VERIFIED — SEBAGIAN AKTIF / SEBAGIAN DINONAKTIFKAN SEMENTARA (comment, 15 Desember 2026) | 3 submenu dinonaktifkan via comment entry di `REGULATION_DISCIPLINES`, `REGULATION_DISIPLIN_DESCRIPTIONS`, dan `REGULATION_MENU_LABELS`: `sni`, `peraturan_pemerintah`, `standar_internasional` (label sidebar "Standard/Code Internasional"); 2 submenu tetap aktif: `prosedur_wika`, `lainnya`; file shared Regulation tidak disentuh; DB/data/permission dan migration `0027` tetap; uncomment untuk restore; visual + upload nyata belum dicek. Lihat `DL-2026-12-15-09` |
 | Database Green Building & ESG — Sertifikasi | 🟡 NOT FULLY VERIFIED | migration `0028`; visual belum dicek |
 | Database Green Building & ESG — Penilaian ESG (12 bulan) | 🟡 NOT FULLY VERIFIED | migration `0029`; visual + optimistic rollback belum dicek |
 | Building Learning Center (Sharing, Training, Certificate, Admin Control) | 🟡 NOT FULLY VERIFIED | migration `0030`; upload storage nyata + visual belum dicek |
-| Project Archive (Archive + Control Archive) | 🟡 NOT FULLY VERIFIED | Sub-fase 1 (backend) + Sub-fase 2 (UI + sidebar) selesai; tsc/eslint/test/build PASS; visual + CRUD runtime Vercel belum dicek Owner (masuk TD-03) |
+| Project Archive (Archive + Control Archive) | 🟡 NOT FULLY VERIFIED | Sub-fase 1 (backend) + Sub-fase 2 (UI + sidebar) selesai; tsc/eslint/test/build PASS; migration `0033_project_archives` APPLIED di lokal (laporan Owner, 15 Desember 2026; status produksi perlu verifikasi); visual + CRUD runtime Vercel belum dicek Owner (masuk TD-03) |
 
 ### 2.3 Perubahan tampilan terbaru (24–25 November 2026, sudah di HEAD)
 
@@ -119,10 +120,14 @@ Asisten bantuan mengambang di pojok kanan bawah seluruh halaman `/dashboard`. Da
 
 ### 3.1 Migration
 
-- **34 migration** di `drizzle/` (`0000`–`0033`) dan `meta/_journal.json` berisi **34 entry** — file dan journal sinkron.
+- **36 migration** di `drizzle/` (`0000`–`0035`) dan `meta/_journal.json` berisi **36 entry** — file dan journal sinkron.
 - **APPLIED yang tercatat di dokumentasi/commit:** `0017`–`0030` (termasuk `0024_berkas_search_index`, `0025_activity_logs`, `0026_project_photos`, `0027_standard_regulation`, `0028_project_green_certificates`, `0029_project_esg_assessments`, `0030_building_learning_center`) dan **`0032_technical_help_links`** (11 Desember 2026).
 - **`0031_user_activity_logs`** (24 November 2026) tercatat di journal tetapi **belum tercatat sebagai APPLIED di dokumen mana pun** → status penerapan **BELUM DIVERIFIKASI** (lihat TD-11).
-- **`0033_project_archives`** (15 Desember 2026) — file SQL + snapshot + journal ada dan sinkron dengan `schema.ts`; status **APPLIED belum terverifikasi** karena tidak ada akses database pada pass ini (tidak menjalankan migrate/push).
+- **`0033_project_archives`** (15 Desember 2026) — file SQL + snapshot + journal ada dan sinkron dengan `schema.ts`; status **APPLIED di lokal** (laporan Owner, 15 Desember 2026; metode `drizzle-kit migrate`, tanpa error; journal database 36 entry); **status produksi perlu verifikasi**.
+- **`0034_master_project_status`** (15 Desember 2026) — file SQL + snapshot + journal ada dan sinkron dengan `schema.ts`; status **APPLIED di lokal** (laporan Owner, 15 Desember 2026; metode `drizzle-kit migrate`, tanpa error; journal database 36 entry); **status produksi perlu verifikasi**.
+- **`0035_project_gallery`** (15 Desember 2026) — file SQL + snapshot + journal ada dan sinkron dengan `schema.ts`; status **APPLIED di lokal** (laporan Owner, 15 Desember 2026; metode `drizzle-kit migrate`, tanpa error; journal database 36 entry); **status produksi perlu verifikasi**.
+- **Search Template & Form** (15 Desember 2026) **tidak menambah migration** — hanya query `q` opsional di endpoint list yang sudah ada.
+- **Revisi Green Building CMS** (15 Desember 2026) **tidak menambah migration** — `level` tetap string bebas di Zod/Mongo.
 - Status APPLIED **tidak dapat diperiksa dari repository** (tidak ada akses/kredensial database pada pass ini). Verifikasi butuh `DIRECT_URL`/`DATABASE_URL` + `drizzle-kit`.
 
 ### 3.2 Migration terbaru
@@ -137,11 +142,13 @@ Asisten bantuan mengambang di pojok kanan bawah seluruh halaman `/dashboard`. Da
 | `0030_building_learning_center` | `learning_categories`, `learning_contents`, `learning_attachments` |
 | `0031_user_activity_logs` | tabel log aktivitas user (User Directory) |
 | `0032_technical_help_links` | tabel `technical_help_links` (cloud bantuan Wibex Help Assistant) — **APPLIED** |
-| `0033_project_archives` | tabel `project_archives` (`name`, `year`, `drive_url`, audit); unique `(year, lower(btrim(name)))`; CHECK regex Google Drive + rentang tahun 2000–2100 — **BELUM APPLIED / perlu verifikasi** |
+| `0033_project_archives` | tabel `project_archives` (`name`, `year`, `drive_url`, audit); unique `(year, lower(btrim(name)))`; CHECK regex Google Drive + rentang tahun 2000–2100 — **APPLIED di lokal (laporan Owner, 15 Desember 2026); status produksi perlu verifikasi** |
+| `0034_master_project_status` | `master_projects`: tambah kolom `status` default `finish` + CHECK `finish`/`on_progress`; perketat CHECK `year` menjadi 2000–2100 — **APPLIED di lokal (laporan Owner, 15 Desember 2026); status produksi perlu verifikasi** |
+| `0035_project_gallery` | tabel `project_gallery` (`name` 1–200, `link` 1–2000 dengan CHECK `^https://`, audit `created_by`/`updated_by` ke `users.id`, timestamptz); unique index `lower(btrim(name))`; index `created_at` + `id` dan `created_by` — **APPLIED di lokal (laporan Owner, 15 Desember 2026); status produksi perlu verifikasi** |
 
-### 3.3 Tabel PostgreSQL (37)
+### 3.3 Tabel PostgreSQL (38)
 
-`users` · `sessions` · `login_attempts` · `program_kerja_groups` · `program_kerja` · `program_kerja_monthly` · `program_kerja_pics` · `template_forms` · `knowledge_entries` · `knowledge_evidence` · `knowledge_pics` · `knowledge_evidence_archive` · `knowledge_evidence_selection` · `master_projects` · `project_photos` · `engineering_database_entries` · `msl_assessments` · `msl_year_notes` · `organization_structure` · `metode_kerja_sub_kategori` · `metode_kerja_item` · `metode_kerja_pic` · `regulation_sub_kategori` · `regulation_document` · `calculation_sheet_templates` · `project_documentations` · `berkas_pengajuan` · `berkas_penyusun` · `berkas_validasi` · `activity_logs` · `project_green_certificates` · `project_esg_assessments` · `learning_categories` · `learning_contents` · `learning_attachments` · `technical_help_links` · `project_archives`
+`users` · `sessions` · `login_attempts` · `program_kerja_groups` · `program_kerja` · `program_kerja_monthly` · `program_kerja_pics` · `template_forms` · `knowledge_entries` · `knowledge_evidence` · `knowledge_pics` · `knowledge_evidence_archive` · `knowledge_evidence_selection` · `master_projects` · `project_photos` · `engineering_database_entries` · `msl_assessments` · `msl_year_notes` · `organization_structure` · `metode_kerja_sub_kategori` · `metode_kerja_item` · `metode_kerja_pic` · `regulation_sub_kategori` · `regulation_document` · `calculation_sheet_templates` · `project_documentations` · `berkas_pengajuan` · `berkas_penyusun` · `berkas_validasi` · `activity_logs` · `project_green_certificates` · `project_esg_assessments` · `learning_categories` · `learning_contents` · `learning_attachments` · `technical_help_links` · `project_archives` · `project_gallery`
 
 Sumber tunggal skema: **`src/lib/pg/schema.ts`**. Ekstensi `pg_trgm` dipakai untuk pencarian (Master Project, Berkas, BLC).
 
@@ -155,10 +162,10 @@ Sumber tunggal skema: **`src/lib/pg/schema.ts`**. Ekstensi `pg_trgm` dipakai unt
 
 | Pemeriksaan | Perintah | Hasil | Tanggal |
 |---|---|---|---|
-| Unit + komponen test | `npm test` | **377/377 PASS**, 79 suite, 54 file, exit 0 | 15 Des 2026 |
+| Unit + komponen test | `npm test` | **377/377 PASS**, 78 suite, 62 file, exit 0 (turun dari 427/92 karena test CST di-comment) | 15 Des 2026 |
 | TypeScript | `npx tsc --noEmit` | PASS (exit 0) | 15 Des 2026 |
-| ESLint | `npx eslint <file berubah>` | PASS (exit 0) | 15 Des 2026 |
-| Build produksi | `npm run build` | **PASS** (exit 0), `output: "standalone"`; route `/dashboard/project-archive`, `/dashboard/project-archive/archive`, `/dashboard/project-archive/control` terbentuk | 15 Des 2026 |
+| ESLint | `npx eslint <file berubah>` | PASS (exit 0) untuk 5 file scope revisi Green Building; 2 file lama (`src/components/landing/GreenBuilding.tsx`, `src/app/dashboard/green-building/[id]/edit/page.tsx`) punya **7 masalah pre-existing** (6 error + 1 warning, `react-hooks/*`) identik dengan `HEAD` — tidak diubah, lihat TD-14 | 15 Des 2026 |
+| Build produksi | `npm run build` | **PASS** (exit 0), `output: "standalone"` (Project Archive + revisi Master Project + revisi PDOC + Gallery Project + search Template & Form + revisi Green Building CMS; route `/dashboard/project-documentation/gallery` dan `/dashboard/template-form` terbentuk) | 15 Des 2026 |
 | Hygiene diff | `git diff --check` | PASS (exit 0) | 15 Des 2026 |
 
 **Security patch — sudah diterapkan dan terpasang:**
@@ -180,7 +187,7 @@ Sumber tunggal skema: **`src/lib/pg/schema.ts`**. Ekstensi `pg_trgm` dipakai unt
 |---|---|---|---|
 | TD-01 | HIGH | **CSP belum dipasang.** `next.config.ts` hanya memasang `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` | Susun CSP Report-Only → enforce (perhatikan gambar Blob remote + inline style) |
 | TD-02 | HIGH | **Belum ada CI.** `tsc`/`eslint`/`test`/`build` hanya dijalankan manual | Tambahkan pipeline (tsc + eslint + npm test) minimal untuk PR |
-| TD-03 | MEDIUM | **7 area belum diverifikasi visual/runtime Vercel:** Regulation, Sertifikasi GB, ESG, BLC, Dashboard SASAA + Kelola Foto, Project Archive (Archive + Control Archive), revisi tampilan (sidebar, kartu SASAA, INNOVATION) | Owner cek di Vercel dengan 4 role, lalu naikkan status di `FEATURE_REGISTER.md` |
+| TD-03 | MEDIUM | **7 area belum diverifikasi visual/runtime Vercel:** Regulation, Sertifikasi GB, ESG, BLC, Dashboard SASAA + Kelola Foto, Project Archive (Archive + Control Archive), revisi tampilan (sidebar, kartu SASAA, INNOVATION); **ditambah (a) revisi Master Project (status + filter tahun/status), (b) revisi PDOC (filter `project_year`/`project_status` + badge), (c) Gallery Project (submenu PDOC, tabel + CRUD Admin & Head Office), (d) search nama Template & Form (input Cari Nama, debounce, Reset, empty state "Tidak ada hasil."), dan **(e) revisi Green Building CMS (dropdown level `Pratama`/`Madya`/`Utama` + default `Certified` di form add, nilai level terisi di form edit, baris `Level:` di preview CMS, badge level di kartu landing dan hilang bila level kosong), dan **(f) verifikasi pasca-login penonaktifan sementara CST + 3 submenu Regulation: halaman CST dan sub-route → 404, slug `sni`/`peraturan-pemerintah`/`standar-internasional` → 404, 2 submenu tersisa (`prosedur_wika`, `lainnya`) tetap berjalan, sidebar tidak menampilkan accordion CST dan hanya 2 submenu Regulation; verifikasi tanpa sesi hanya 307 ke `/login`, jadi belum terverifikasi visual** | Owner cek di Vercel dengan 4 role, lalu naikkan status di `FEATURE_REGISTER.md` |
 | TD-04 | MEDIUM | `.env.example` ada di disk tetapi **gitignored** (`.gitignore:44` = `.env*`), hanya memuat 4 variabel, dan belum memuat 7 variabel `S3_*` | Track ulang (`!.env.example`) + lengkapi seluruh nama variabel (DB, MinIO, bootstrap admin) |
 | TD-05 | MEDIUM | Feed publik **Green Building CMS masih 0 item** (empty state) | Pastikan minimal 1 sertifikat berstatus `Published` |
 | TD-06 | MEDIUM | Foto profil: blob orphan bila PATCH gagal, tanpa compare-and-set, tanpa rate limit, pesan 400 generik | Cleanup best-effort + validasi pesan |
@@ -191,6 +198,7 @@ Sumber tunggal skema: **`src/lib/pg/schema.ts`**. Ekstensi `pg_trgm` dipakai unt
 | TD-11 | LOW | Tidak ada retensi/penjadwalan `login_attempts` dan `sessions` kedaluwarsa | Scheduler/cron pembersihan |
 | TD-12 | LOW | Beberapa komponen besar (mis. `TemplateFormEditor` ±1.000 baris) | Pecah hanya bila disentuh untuk perubahan fungsional |
 | TD-13 | INFO | MSL Engineering & Struktur Organisasi berstatus **frozen** | Jangan refactor tanpa instruksi eksplisit Owner |
+| TD-14 | LOW | **7 masalah ESLint pre-existing** (6 error + 1 warning, aturan `react-hooks/*`) di `src/components/landing/GreenBuilding.tsx` dan `src/app/dashboard/green-building/[id]/edit/page.tsx`; identik dengan `HEAD`, ditemukan saat pass revisi Green Building dan tidak diubah | Perbaiki terpisah saat file disentuh untuk perubahan fungsional (hindari setState di effect, akses ref saat render) |
 
 **Pending keputusan produk**
 
@@ -232,7 +240,13 @@ Sumber tunggal skema: **`src/lib/pg/schema.ts`**. Ekstensi `pg_trgm` dipakai unt
 
 | Tanggal | Modul / peristiwa | Commit kunci |
 |---|---|---|
-| 15 Des 2026 | **Project Archive (Archive + Control Archive)** — backend Sub-fase 1 + UI/sidebar/test Sub-fase 2; migration `0033_project_archives` (belum APPLIED); static check PASS | belum di-commit (HEAD `9b3f9e4`) |
+| 15 Des 2026 | **Penonaktifan sementara CST + 3 submenu Standard & Regulation via comment** — 21 file CST di-comment + stub `notFound()`/404 (3 page, 1 layout, 3 route API); sidebar CST di-comment; test CST di-comment/disesuaikan; 3 entry Regulation (`sni`, `peraturan_pemerintah`, `standar_internasional`) di-comment di `REGULATION_DISCIPLINES` + `REGULATION_DISIPLIN_DESCRIPTIONS` + `REGULATION_MENU_LABELS`, 2 submenu tersisa (`prosedur_wika`, `lainnya`); file shared/DB/permission tidak diubah; static check + build PASS (377/377, 78 suite; turun dari 427/92 karena test CST di-comment); uncomment untuk restore | belum di-commit (HEAD `df61db7`) |
+| 15 Des 2026 | **Revisi Green Building CMS: opsi level Pratama/Madya/Utama, default Certified, badge level landing, preview CMS** — `LEVEL_OPTIONS` + `DEFAULT_LEVEL_OPTION` (`src/lib/demo/green-building.ts`); helper murni `src/lib/green-buildings/landing-mapper.ts` + test baru; badge level di kartu landing di bawah nama proyek (hanya bila level tidak kosong); `CertificateForm` default `DEFAULT_LEVEL_OPTION`; `CertificatePreview` prop `level` (`Level: {level || "-"}`); halaman edit meneruskan `level`; tanpa perubahan API/schema/migration/RBAC; static check + build PASS (427/427, 92 suite) | belum di-commit (HEAD `df61db7`) |
+| 15 Des 2026 | **Search Nama di Template & Form** — `q` opsional server-side (`templateFormListQuerySchema`, trim, max 200), `ilike(name, %q%)` dengan `escapeLikePattern`, debounce 300 ms, tombol Reset, empty state "Tidak ada hasil." khusus saat `q` aktif; hanya kolom `name`; tanpa migration, tanpa pagination, tanpa perubahan sidebar/RBAC; static check + build PASS | belum di-commit (HEAD `df61db7`) |
+| 15 Des 2026 | **Submenu Gallery Project di PDOC** — tabel independen `project_gallery` (nama proyek manual + link `https://`), CRUD Admin & Head Office (`PROJECT_GALLERY_MANAGE`), baca reuse `DOCUMENTATION_VIEW`, API `/api/project-gallery` + `/[id]`, halaman `/dashboard/project-documentation/gallery`, item sidebar setelah Summary Report; migration `0035_project_gallery` (APPLIED di lokal, laporan Owner 15 Desember 2026; status produksi perlu verifikasi); tanpa pagination; static check + build PASS | belum di-commit (HEAD `df61db7`) |
+| 15 Des 2026 | **Revisi PDOC** — filter `project_year` + `project_status` di Rekap & Summary, badge status proyek, respons `project_status` + `project_available_years` (additive; `available_years` lama tetap tahun dokumentasi), Export PDF ikut filter; static check + build PASS | belum di-commit (HEAD `df61db7`) |
+| 15 Des 2026 | **Revisi Master Project** — kolom `status` (finish/on_progress, default finish), `year` 2000–2100, filter tahun + status, field Status di form; migration `0034_master_project_status` (APPLIED di lokal, laporan Owner 15 Desember 2026; status produksi perlu verifikasi); static check + build PASS | belum di-commit (HEAD `df61db7`) |
+| 15 Des 2026 | **Project Archive (Archive + Control Archive)** — backend Sub-fase 1 + UI/sidebar/test Sub-fase 2; migration `0033_project_archives` (APPLIED di lokal, laporan Owner 15 Desember 2026; status produksi perlu verifikasi); static check PASS | belum di-commit (HEAD `9b3f9e4`) |
 | 25 Nov 2026 | **Storage beralih dari Vercel Blob ke MinIO (S3-compatible)**: 7 token route presigned PUT, 2 bucket, script migrasi `--dry-run` · audit P2 (dead code & dependensi) · dokumen `ROADMAP.md` (Fase 1–4) | `c9fc8b1` |
 | 24 Nov 2026 | User Directory: posisi Manager, user activity log, proteksi admin terakhir, foto profil · Berkas TTD inline · Dashboard SASAA struktur baru (6 grafik, tabel KM, banner GB) · revisi sidebar (urutan, panel biru, border, rata kiri) · revisi pra-deploy | `aaa326a`, `a30c6cb`, `2382319`, `b9477c8`, `8a3270f`, `d5f9ae8`, `8964561`, `dcbf13e` |
 | 23 Nov 2026 | **Building Learning Center (BLC)** core enterprise + recap dokumentasi | `b833ca7`, `b34c30e` |
@@ -251,7 +265,7 @@ Detail per perubahan (file, keputusan, hasil verifikasi) ada di `DEVELOPMENT_MAS
 ## 8. Aturan Kerja untuk AI Berikutnya
 
 1. **Baca kode dulu, ubah kemudian.** Dokumen ini ringkasan; detail perilaku ada di file.
-2. **Periksa `git status` sebelum bekerja.** Working tree saat audit bersih — jangan `git add .` atau menghapus perubahan yang bukan milik Anda.
+2. **Periksa `git status` sebelum bekerja.** Working tree saat pass dokumentasi ini memuat 80 entri belum di-commit (63 modified + 17 untracked: Master Project, PDOC, Gallery Project, search Template & Form, revisi Green Building CMS, penonaktifan sementara CST + 3 submenu Regulation via comment, dokumen governance) — jangan `git add .` atau menghapus perubahan yang bukan milik Anda.
 3. **Jangan pernah** menjalankan migration/seed, deploy, commit, atau push tanpa instruksi eksplisit Owner.
 4. **Jangan mencetak** nilai environment/secret di chat, log, atau file.
 5. **Hormati fitur frozen** (MSL Engineering, Struktur Organisasi): usulkan, jangan langsung refactor.
@@ -265,8 +279,9 @@ Detail per perubahan (file, keputusan, hasil verifikasi) ada di `DEVELOPMENT_MAS
 
 ## 9. Yang Belum Terverifikasi (jujur)
 
-- Status APPLIED migration `0031` dan `0033` (serta drift schema terhadap database produksi).
-- Visual/runtime Vercel untuk 7 area pada TD-03, termasuk RBAC 4 role di modul-modul baru (termasuk Management/Project read-only dan Admin/Head Office CRUD di Project Archive).
+- Verifikasi visual pasca-login untuk penonaktifan sementara CST + 3 submenu Standard & Regulation: halaman `/dashboard/calculation-sheet-template` dan sub-route harus 404, slug `sni`, `peraturan-pemerintah`, `standar-internasional` harus 404, 2 submenu tersisa (`prosedur_wika`, `lainnya`) tetap berfungsi, sidebar tidak menampilkan accordion CST dan hanya 2 submenu Regulation. Verifikasi tanpa sesi saat ini hanya mengembalikan 307 ke `/login`, jadi belum terverifikasi visual.
+- Status APPLIED migration `0031` (belum tercatat di dokumen mana pun); `0033`, `0034`, dan `0035` sudah **APPLIED di lokal** (laporan Owner, 15 Desember 2026) tetapi status penerapan di produksi belum diverifikasi; drift schema terhadap database produksi juga belum diperiksa.
+- Visual/runtime Vercel untuk 7 area pada TD-03, termasuk RBAC 4 role di modul-modul baru (termasuk Management/Project read-only dan Admin/Head Office CRUD di Project Archive), revisi Master Project (kolom Status, filter Tahun + Status, field Status di form), revisi PDOC (filter `project_year`/`project_status` + badge), Gallery Project (tabel, search + Reset, tombol CRUD hanya Admin/HO, modal tambah/edit/hapus, item sidebar di bawah Summary Report), search nama Template & Form (input Cari Nama, debounce 300 ms, tombol Reset, empty state "Tidak ada hasil." vs "Belum ada Template & Form.", 4 role), dan revisi Green Building CMS (dropdown Level di form add memuat `Pratama`/`Madya`/`Utama` di belakang opsi lama dengan default `Certified`, form edit memakai level tersimpan, preview CMS menampilkan `Level: ...`, badge level di kartu landing tampil di bawah nama proyek dan hilang bila level kosong; catatan: CMS dikelola Admin/Head Office, landing publik).
 - Alur upload storage (MinIO) nyata: Regulation (PDF/Word/Excel/ZIP), BLC (thumbnail + lampiran), foto proyek SASAA, foto profil.
 - Tampilan sidebar hasil redesign pada layar HP/drawer (kontras border 40%, panel biru, wrap label panjang).
 - Tampilan navbar dengan 6 item pada lebar 768–1100 px.

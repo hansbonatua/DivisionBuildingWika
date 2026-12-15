@@ -91,7 +91,17 @@ export default function TemplateFormTable({
   const [reloadToken, setReloadToken] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [searchInput, setSearchInput] = useState("");
+  const [q, setQ] = useState("");
   const canManage = canManageTemplateForm(currentUserRole);
+  const hasSearch = q !== "" || searchInput !== "";
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setQ(searchInput.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -101,7 +111,13 @@ export default function TemplateFormTable({
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch("/api/template-form", {
+        const params = new URLSearchParams();
+        if (q) params.set("q", q);
+        const query = params.toString();
+        const url = query
+          ? `/api/template-form?${query}`
+          : "/api/template-form";
+        const response = await fetch(url, {
           signal: controller.signal,
           cache: "no-store",
         });
@@ -140,7 +156,7 @@ export default function TemplateFormTable({
       active = false;
       controller.abort();
     };
-  }, [reloadToken]);
+  }, [reloadToken, q]);
 
   async function handleDelete(item: TemplateFormApiItem): Promise<void> {
     if (deletingId !== null) {
@@ -274,6 +290,57 @@ export default function TemplateFormTable({
             ) : null}
           </div>
 
+          <div className="border-b border-outline p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="min-w-0 flex-1">
+                <label
+                  htmlFor="templateFormSearch"
+                  className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-primary/50"
+                >
+                  Cari Nama
+                </label>
+                <div className="relative">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <input
+                    id="templateFormSearch"
+                    type="text"
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    placeholder="Cari nama template/form..."
+                    aria-label="Cari nama template atau form"
+                    className="h-10 w-full rounded-lg border border-outline/60 bg-white pl-9 pr-3.5 text-xs font-semibold text-primary placeholder:text-primary/40 focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
+                  />
+                </div>
+              </div>
+              {hasSearch ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    setQ("");
+                  }}
+                  className="h-10 shrink-0 rounded-lg border border-outline bg-white px-4 text-xs font-bold text-primary transition-colors hover:bg-background"
+                >
+                  Reset
+                </button>
+              ) : null}
+            </div>
+          </div>
+
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-xs">
               <thead>
@@ -304,14 +371,35 @@ export default function TemplateFormTable({
                       colSpan={5}
                       className="px-4 py-10 text-center text-xs font-medium text-primary/60"
                     >
-                      <p className="text-sm font-medium text-primary/70">
-                        Belum ada Template &amp; Form.
-                      </p>
-                      {canManage ? (
-                        <p className="mt-1 text-xs text-primary/50">
-                          Tambahkan Template &amp; Form untuk mulai mengisi daftar.
-                        </p>
-                      ) : null}
+                      {q !== "" ? (
+                        <>
+                          <p className="text-sm font-medium text-primary/70">
+                            Tidak ada hasil.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchInput("");
+                              setQ("");
+                            }}
+                            className="mt-3 rounded-lg border border-outline bg-white px-4 py-2 text-xs font-bold text-primary transition-colors hover:bg-background"
+                          >
+                            Reset
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-sm font-medium text-primary/70">
+                            Belum ada Template &amp; Form.
+                          </p>
+                          {canManage ? (
+                            <p className="mt-1 text-xs text-primary/50">
+                              Tambahkan Template &amp; Form untuk mulai mengisi
+                              daftar.
+                            </p>
+                          ) : null}
+                        </>
+                      )}
                     </td>
                   </tr>
                 ) : (

@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, ilike } from "drizzle-orm";
 import { getPgDb } from "@/lib/pg/client";
 import {
   templateForms,
@@ -46,12 +46,24 @@ const templateFormColumns = {
   updatedAt: templateForms.updatedAt,
 };
 
-export async function listTemplateFormRows(): Promise<TemplateFormRow[]> {
-  return getPgDb()
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+export async function listTemplateFormRows(filters?: {
+  search?: string;
+}): Promise<TemplateFormRow[]> {
+  const search = filters?.search?.trim();
+  const query = getPgDb()
     .select(templateFormColumns)
     .from(templateForms)
-    .innerJoin(users, eq(templateForms.uploaderPicUserId, users.id))
-    .orderBy(asc(templateForms.name), asc(templateForms.id));
+    .innerJoin(users, eq(templateForms.uploaderPicUserId, users.id));
+  if (search) {
+    return query
+      .where(ilike(templateForms.name, `%${escapeLikePattern(search)}%`))
+      .orderBy(asc(templateForms.name), asc(templateForms.id));
+  }
+  return query.orderBy(asc(templateForms.name), asc(templateForms.id));
 }
 
 export async function findTemplateFormRowById(

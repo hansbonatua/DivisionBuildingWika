@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { PERMISSIONS, hasPermission } from "@/lib/auth/permissions";
-import { CST_CATEGORIES } from "@/lib/calculation-sheet-template/constants";
+// [DINONAKTIFKAN SEMENTARA — CST] import CST dinonaktifkan; uncomment untuk mengaktifkan kembali.
+// import { CST_CATEGORIES } from "@/lib/calculation-sheet-template/constants";
 import {
   ENGINEERING_DATABASE_CATEGORIES,
   ENGINEERING_DATABASE_CATEGORY_LABELS,
@@ -381,9 +382,10 @@ export function isMetodeKerjaPath(pathname: string): boolean {
 const REGULATION_ROOT = "/dashboard/regulation";
 const REGULATION_MENU_LABELS: Record<string, string> = {
   "prosedur-wika": "Prosedur dan Instruksi Kerja WIKA",
-  sni: "SNI",
-  "peraturan-pemerintah": "Peraturan Pemerintah",
-  "standar-internasional": "Standard/Code Internasional",
+  // [DINONAKTIFKAN SEMENTARA — Regulation] 3 submenu dinonaktifkan; uncomment untuk mengaktifkan kembali.
+  // sni: "SNI",
+  "peraturan-pemerintah": "Regulasi",
+  // "standar-internasional": "Standard/Code Internasional",
   lainnya: "Lainnya",
 };
 const regulationIcon = (
@@ -409,45 +411,46 @@ export function isRegulationPath(pathname: string): boolean {
   );
 }
 
-const CALCULATION_SHEET_ROOT = "/dashboard/calculation-sheet-template";
-
-export function isCalculationSheetPath(pathname: string): boolean {
-  return (
-    pathname === CALCULATION_SHEET_ROOT ||
-    pathname.startsWith(`${CALCULATION_SHEET_ROOT}/`)
-  );
-}
-
-const calculationSheetIcon = (
-  <MenuIcon>
-    <rect width="18" height="18" x="3" y="3" rx="2" />
-    <path d="M3 9h18" />
-    <path d="M9 21V9" />
-  </MenuIcon>
-);
-
+// [DINONAKTIFKAN SEMENTARA — CST] Menu CST dinonaktifkan; uncomment untuk mengaktifkan kembali.
+// const CALCULATION_SHEET_ROOT = "/dashboard/calculation-sheet-template";
+//
+// export function isCalculationSheetPath(pathname: string): boolean {
+//   return (
+//     pathname === CALCULATION_SHEET_ROOT ||
+//     pathname.startsWith(`${CALCULATION_SHEET_ROOT}/`)
+//   );
+// }
+//
+// const calculationSheetIcon = (
+//   <MenuIcon>
+//     <rect width="18" height="18" x="3" y="3" rx="2" />
+//     <path d="M3 9h18" />
+//     <path d="M9 21V9" />
+//   </MenuIcon>
+// );
+//
 // Multi-page menu: Summary Report first, then one route per canonical category.
 // Labels and hrefs come from the canonical constants so the sidebar can never
 // drift from the table and API category ids.
-export const calculationSheetMenu: SidebarItem[] = [
-  {
-    label: "Summary Report",
-    href: `${CALCULATION_SHEET_ROOT}/summary`,
-    icon: (
-      <MenuIcon>
-        <path d="M3 3v18h18" />
-        <path d="M7 15v3" />
-        <path d="M12 10v8" />
-        <path d="M17 6v12" />
-      </MenuIcon>
-    ),
-  },
-  ...CST_CATEGORIES.map((category) => ({
-    label: category.label,
-    href: `${CALCULATION_SHEET_ROOT}/${category.id}`,
-    icon: calculationSheetIcon,
-  })),
-];
+// export const calculationSheetMenu: SidebarItem[] = [
+//   {
+//     label: "Summary Report",
+//     href: `${CALCULATION_SHEET_ROOT}/summary`,
+//     icon: (
+//       <MenuIcon>
+//         <path d="M3 3v18h18" />
+//         <path d="M7 15v3" />
+//         <path d="M12 10v8" />
+//         <path d="M17 6v12" />
+//       </MenuIcon>
+//     ),
+//   },
+//   ...CST_CATEGORIES.map((category) => ({
+//     label: category.label,
+//     href: `${CALCULATION_SHEET_ROOT}/${category.id}`,
+//     icon: calculationSheetIcon,
+//   })),
+// ];
 
 const PROJECT_DOCUMENTATION_ROOT = "/dashboard/project-documentation";
 
@@ -491,6 +494,17 @@ export const projectDocumentationSubmenu: SidebarItem[] = [
         <path d="M7 15v3" />
         <path d="M12 10v8" />
         <path d="M17 6v12" />
+      </MenuIcon>
+    ),
+  },
+  {
+    label: "Gallery Project",
+    href: `${PROJECT_DOCUMENTATION_ROOT}/gallery`,
+    icon: (
+      <MenuIcon>
+        <rect width="18" height="18" x="3" y="3" rx="2" />
+        <circle cx="8.5" cy="8.5" r="1.5" />
+        <path d="m21 15-5-5L5 21" />
       </MenuIcon>
     ),
   },
@@ -665,7 +679,7 @@ export const learningMenu: SidebarItem[] = [
     ),
   },
   {
-    label: "Certificate",
+    label: "Informasi",
     href: `${LEARNING_ROOT}/certificate`,
     icon: (
       <span aria-hidden="true" className="text-sm leading-none">
@@ -720,7 +734,8 @@ export type SidebarVisibility = {
   showBerkas: boolean;
   showMetodeKerja: boolean;
   showRegulation: boolean;
-  showCalculationSheet: boolean;
+  // [DINONAKTIFKAN SEMENTARA — CST] showCalculationSheet dinonaktifkan.
+  // showCalculationSheet: boolean;
   showProjectDocumentation: boolean;
   showTemplateForm: boolean;
   showMasterProject: boolean;
@@ -750,11 +765,11 @@ export function getSidebarVisibility(
   const showBerkas = canViewBerkas(role);
   const showMetodeKerja = canViewMetodeKerja(role);
   const showRegulation = canViewRegulation(role);
-  // CST has no module access helper; it reads the central permission table.
-  const showCalculationSheet = hasPermission(
-    role,
-    PERMISSIONS.CALCULATION_SHEET_VIEW,
-  );
+  // [DINONAKTIFKAN SEMENTARA — CST] CST has no module access helper; it reads the central permission table.
+  // const showCalculationSheet = hasPermission(
+  //   role,
+  //   PERMISSIONS.CALCULATION_SHEET_VIEW,
+  // );
   const showProjectDocumentation = hasPermission(
     role,
     PERMISSIONS.DOCUMENTATION_VIEW,
@@ -785,7 +800,7 @@ export function getSidebarVisibility(
     showBerkas,
     showMetodeKerja,
     showRegulation,
-    showCalculationSheet,
+    // showCalculationSheet,
     showProjectDocumentation,
     showTemplateForm,
     showMasterProject,
@@ -807,7 +822,8 @@ export function getSidebarVisibility(
       showBerkas ||
       showMetodeKerja ||
       showRegulation ||
-      showCalculationSheet ||
+      // [DINONAKTIFKAN SEMENTARA — CST] Kontribusi CST dihapus dari Core Enterprise.
+      // showCalculationSheet ||
       showProjectDocumentation ||
       showTemplateForm ||
       showMasterProject ||
@@ -828,7 +844,7 @@ export type SidebarAccordionState = {
   berkasOpen: boolean;
   metodeKerjaOpen: boolean;
   regulationOpen: boolean;
-  calculationSheetOpen: boolean;
+  // calculationSheetOpen: boolean;
   projectDocumentationOpen: boolean;
   masterProjectOpen: boolean;
   engineeringDatabaseOpen: boolean;
@@ -862,7 +878,7 @@ export function getInitialSidebarAccordionState(
     berkasOpen: isBerkasPath(pathname),
     metodeKerjaOpen: isMetodeKerjaPath(pathname),
     regulationOpen: isRegulationPath(pathname),
-    calculationSheetOpen: isCalculationSheetPath(pathname),
+    // calculationSheetOpen: isCalculationSheetPath(pathname),
     projectDocumentationOpen: isProjectDocumentationPath(pathname),
     masterProjectOpen: pathname.startsWith("/dashboard/master-project"),
     engineeringDatabaseOpen: pathname.startsWith("/dashboard/engineering-database"),
@@ -888,7 +904,7 @@ export default function DashboardSidebar({
     showBerkas,
     showMetodeKerja,
     showRegulation,
-    showCalculationSheet,
+    // showCalculationSheet,
     showProjectDocumentation,
     showTemplateForm,
     showMasterProject,
@@ -919,7 +935,7 @@ export default function DashboardSidebar({
   const isBerkasRoute = isBerkasPath(pathname);
   const isMetodeKerjaRoute = isMetodeKerjaPath(pathname);
   const isRegulationRoute = isRegulationPath(pathname);
-  const isCalculationSheetRoute = isCalculationSheetPath(pathname);
+  // const isCalculationSheetRoute = isCalculationSheetPath(pathname);
   const isProjectDocumentationRoute = isProjectDocumentationPath(pathname);
   const isMasterProjectRoute = pathname.startsWith("/dashboard/master-project");
   const isEngineeringDatabaseRoute = pathname.startsWith(
@@ -941,9 +957,10 @@ export default function DashboardSidebar({
   const [regulationOpen, setRegulationOpen] = useState(
     initialAccordions.regulationOpen,
   );
-  const [calculationSheetOpen, setCalculationSheetOpen] = useState(
-    initialAccordions.calculationSheetOpen,
-  );
+  // [DINONAKTIFKAN SEMENTARA — CST] State accordion CST dinonaktifkan.
+  // const [calculationSheetOpen, setCalculationSheetOpen] = useState(
+  //   initialAccordions.calculationSheetOpen,
+  // );
   const [projectDocumentationOpen, setProjectDocumentationOpen] = useState(
     initialAccordions.projectDocumentationOpen,
   );
@@ -1023,9 +1040,9 @@ export default function DashboardSidebar({
     if (isRegulationRoute) {
       setRegulationOpen(true);
     }
-    if (isCalculationSheetRoute) {
-      setCalculationSheetOpen(true);
-    }
+    // if (isCalculationSheetRoute) {
+    //   setCalculationSheetOpen(true);
+    // }
     if (isProjectDocumentationRoute) {
       setProjectDocumentationOpen(true);
     }
@@ -1256,6 +1273,7 @@ export default function DashboardSidebar({
                   ) : null}
                 </div>
               ) : null}
+              {/* [DINONAKTIFKAN SEMENTARA — CST] Accordion CST dinonaktifkan; uncomment untuk mengaktifkan kembali.
               {showCalculationSheet ? (
                 <div className="mt-1">
                   <div className="px-1">
@@ -1298,6 +1316,7 @@ export default function DashboardSidebar({
                   ) : null}
                 </div>
               ) : null}
+              */}
               {showRegulation ? (
                 <div className="mt-1">
                   <div className="px-1">

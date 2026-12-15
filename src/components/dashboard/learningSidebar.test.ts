@@ -27,7 +27,7 @@ test("learningMenu exposes the four canonical submenus", () => {
     [
       { label: "Sharing Session", href: "/dashboard/learning/sharing" },
       { label: "Training", href: "/dashboard/learning/training" },
-      { label: "Certificate", href: "/dashboard/learning/certificate" },
+      { label: "Informasi", href: "/dashboard/learning/certificate" },
       { label: "Admin Control", href: "/dashboard/learning/admin" },
     ],
   );

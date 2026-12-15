@@ -239,6 +239,27 @@
       "when": 1797301261464,
       "tag": "0033_project_archives",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797304021553,
+      "tag": "0034_master_project_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797309468425,
+      "tag": "0035_project_gallery",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797326628767,
+      "tag": "0036_regulation_document_link",
+      "breakpoints": true
     }
   ]
 }

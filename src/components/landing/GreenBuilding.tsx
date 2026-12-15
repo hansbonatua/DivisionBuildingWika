@@ -2,44 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-
-type Certificate = {
-  image: string;
-  alt: string;
-  name: string;
-  score: number;
-};
+import {
+  toLandingCertificate,
+  type Certificate,
+  type GreenBuildingPublicPayload,
+} from "@/lib/green-buildings/landing-mapper";
 
 const CERT_DELAY_MS = 3500;
 const SNAP_MS = 520;
 const DRAG_THRESHOLD_PX = 50;
 
 type LoadState = "loading" | "ready" | "error";
-
-type GreenBuildingPublicPayload = {
-  projectName?: unknown;
-  imageUrl?: unknown;
-  imageAlt?: unknown;
-  score?: unknown;
-};
-
-function toLandingCertificate(item: GreenBuildingPublicPayload): Certificate | null {
-  if (typeof item.projectName !== "string" || item.projectName.length === 0) {
-    return null;
-  }
-  if (typeof item.imageUrl !== "string" || item.imageUrl.length === 0) {
-    return null;
-  }
-  return {
-    image: item.imageUrl,
-    alt:
-      typeof item.imageAlt === "string" && item.imageAlt.length > 0
-        ? item.imageAlt
-        : item.projectName,
-    name: item.projectName,
-    score: typeof item.score === "number" && Number.isFinite(item.score) ? item.score : 0,
-  };
-}
 
 export default function GreenBuilding() {
   // Empty-first render keeps SSR/hydration deterministic; the CMS feed fills in.
@@ -367,6 +340,11 @@ export default function GreenBuilding() {
                         <span>Sertifikat</span>
                       </div>
                       <h4 className="text-lg font-bold text-primary">{item.cert.name}</h4>
+                      {item.cert.level ? (
+                        <span className="inline-flex w-fit items-center rounded-full border border-outline/30 bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-secondary">
+                          {item.cert.level}
+                        </span>
+                      ) : null}
                       {item.cert.score > 0 ? (
                         <div className="mt-auto border-t border-outline/20 pt-3 text-xs text-primary/50">
                           Score: {item.cert.score}/100

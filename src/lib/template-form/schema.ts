@@ -239,3 +239,15 @@ export const deleteTemplateFormBlobSchema = z
 export type DeleteTemplateFormBlobInput = z.infer<
   typeof deleteTemplateFormBlobSchema
 >;
+
+// Optional list search query. Only `template_forms.name` exists, so there is no
+// separate title field.
+export const templateFormListQuerySchema = z
+  .object({
+    q: z
+      .string()
+      .trim()
+      .max(200, "Pencarian maksimal 200 karakter")
+      .optional(),
+  })
+  .strict();

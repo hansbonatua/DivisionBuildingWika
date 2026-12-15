@@ -266,7 +266,7 @@ export default function LearningFormDialog({
       return "URL video YouTube/Vimeo wajib diisi untuk Sharing Session.";
     }
     if (!isSharing && externalUrl.trim() === "") {
-      return "Link eksternal wajib diisi untuk Training dan Certificate.";
+      return "Link eksternal wajib diisi untuk Training dan Informasi.";
     }
     return null;
   }
@@ -468,7 +468,7 @@ export default function LearningFormDialog({
               >
                 <option value="sharing">Sharing Session</option>
                 <option value="training">Training</option>
-                <option value="certificate">Certificate</option>
+                <option value="certificate">Informasi</option>
               </select>
               {mode === "edit" ? (
                 <p className="mt-1 text-[11px] text-primary/50">
@@ -611,7 +611,7 @@ export default function LearningFormDialog({
                 className={inputClass}
               />
               <p className="mt-1 text-[11px] text-primary/40">
-                Card Training/Certificate membuka tautan ini di tab baru.
+                Card Training/Informasi membuka tautan ini di tab baru.
               </p>
             </div>
           )}

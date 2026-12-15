@@ -202,6 +202,7 @@ export default function EditCertificatePage({ params }: { params: Promise<{ id: 
             image={previewImage}
             projectName={liveValues?.projectName ?? certificate.projectName}
             certificationBody={liveValues?.certificationBody ?? certificate.certificationBody}
+            level={liveValues?.level ?? certificate.level}
             description={liveValues?.description ?? certificate.description}
             year={liveValues?.year ?? certificate.year}
             score={liveValues?.score ?? certificate.score}

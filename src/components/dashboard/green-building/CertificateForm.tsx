@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  DEFAULT_LEVEL_OPTION,
   LEVEL_OPTIONS,
   PUBLISH_OPTIONS,
   STATUS_OPTIONS,
@@ -72,7 +73,7 @@ export default function CertificateForm({
     initialData?.certificationBody ?? "Green Building Council Indonesia",
   );
   const [formType, setFormType] = useState(initialData?.certificationType ?? TYPE_OPTIONS[0]);
-  const [formLevel, setFormLevel] = useState(initialData?.level ?? LEVEL_OPTIONS[0]);
+  const [formLevel, setFormLevel] = useState(initialData?.level ?? DEFAULT_LEVEL_OPTION);
   const [formYear, setFormYear] = useState(initialData?.year ?? new Date().getFullYear());
   const [formNumber, setFormNumber] = useState(initialData?.certificateNumber ?? "");
   const [formScore, setFormScore] = useState(initialData?.score ?? 0);

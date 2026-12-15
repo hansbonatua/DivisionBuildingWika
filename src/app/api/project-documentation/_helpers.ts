@@ -15,6 +15,10 @@ import {
   ProjectDocumentationValidationError,
   type ProjectDocumentationActor,
 } from "@/lib/project-documentation/service";
+import {
+  isProjectDocumentationProjectStatus,
+  type ProjectDocumentationProjectStatus,
+} from "@/lib/project-documentation/constants";
 
 // Shared HTTP plumbing for Project Documentation routes (actor extraction,
 // JSON/schema parsing, domain-error mapping). No business logic lives here.
@@ -78,6 +82,51 @@ export function parseYearQuery(request: Request): number {
   const year = parseYear(new URL(request.url).searchParams.get("year"));
   if (year === null) invalidPeriod();
   return year;
+}
+
+// Optional project filters (`project_year`, `project_status`). These filter the
+// Master Project rows; they are separate from the documentation period
+// (`year`, `month`). An absent or empty value means "no filter".
+export type PdocProjectFilters = {
+  projectYear?: number;
+  projectStatus?: ProjectDocumentationProjectStatus;
+};
+
+export function parseProjectYear(
+  value: string | null,
+): number | null | "invalid" {
+  if (value === null) return null;
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  if (!/^\d{4}$/.test(trimmed)) return "invalid";
+  const year = Number(trimmed);
+  return Number.isInteger(year) && year >= 2000 && year <= 2100
+    ? year
+    : "invalid";
+}
+
+export function parseProjectStatus(
+  value: string | null,
+): ProjectDocumentationProjectStatus | null | "invalid" {
+  if (value === null) return null;
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  return isProjectDocumentationProjectStatus(trimmed) ? trimmed : "invalid";
+}
+
+export function parseProjectFilterQuery(
+  request: Request,
+): PdocProjectFilters {
+  const params = new URL(request.url).searchParams;
+  const projectYear = parseProjectYear(params.get("project_year"));
+  const projectStatus = parseProjectStatus(params.get("project_status"));
+  if (projectYear === "invalid" || projectStatus === "invalid") {
+    throw new ProjectDocumentationValidationError("Filter project tidak valid");
+  }
+  const filters: PdocProjectFilters = {};
+  if (projectYear !== null) filters.projectYear = projectYear;
+  if (projectStatus !== null) filters.projectStatus = projectStatus;
+  return filters;
 }
 
 export async function parseJsonBody<T>(

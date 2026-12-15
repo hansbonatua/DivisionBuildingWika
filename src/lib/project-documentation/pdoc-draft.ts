@@ -1,4 +1,7 @@
-import { PDOC_WEEKS } from "@/lib/project-documentation/constants";
+import {
+  PDOC_WEEKS,
+  type ProjectDocumentationProjectStatus,
+} from "@/lib/project-documentation/constants";
 
 // Client-side mirror of the Project Documentation API contract.
 //
@@ -26,6 +29,7 @@ export type PdocRowDto = {
   project_name: string;
   project_location: string;
   project_year: number;
+  project_status: ProjectDocumentationProjectStatus;
   weeks: PdocWeekDto[];
   catatan: string | null;
   updated_by: PdocUserRef | null;

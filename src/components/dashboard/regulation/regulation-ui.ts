@@ -18,11 +18,12 @@ export const REGULATION_DISIPLIN_DESCRIPTIONS: Record<
 > = {
   prosedur_wika:
     "Prosedur, instruksi kerja, dan panduan internal WIKA yang menjadi acuan pelaksanaan pekerjaan.",
-  sni: "Standar Nasional Indonesia yang relevan untuk perencanaan, pelaksanaan, dan pengawasan pekerjaan.",
+  // [DINONAKTIFKAN SEMENTARA — Regulation] 3 submenu dinonaktifkan; uncomment untuk mengaktifkan kembali.
+  // sni: "Standar Nasional Indonesia yang relevan untuk perencanaan, pelaksanaan, dan pengawasan pekerjaan.",
   peraturan_pemerintah:
-    "Peraturan pemerintah, peraturan menteri, dan ketentuan regulatif lain yang wajib dipatuhi.",
-  standar_internasional:
-    "Standard, code, dan pedoman internasional yang digunakan sebagai referensi teknis perusahaan.",
+    "Regulasi, peraturan menteri, dan ketentuan regulatif lain yang wajib dipatuhi.",
+  // standar_internasional:
+  //   "Standard, code, dan pedoman internasional yang digunakan sebagai referensi teknis perusahaan.",
   lainnya:
     "Referensi standar dan regulasi lain yang tidak termasuk dalam empat disiplin utama.",
 };
@@ -154,3 +155,9 @@ export function regulationFileTypeLabel(fileName: string): string {
 export const REGULATION_MAX_FILE_SIZE_LABEL = `${Math.round(
   REGULATION_MAX_FILE_SIZE_BYTES / (1024 * 1024),
 )} MB`;
+
+export function isLinkDocument(doc: {
+  source_type: "upload" | "link" | null;
+}): boolean {
+  return doc.source_type === "link";
+}

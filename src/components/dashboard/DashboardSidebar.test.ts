@@ -6,7 +6,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   berkasMenu,
-  calculationSheetMenu,
+  // [DINONAKTIFKAN SEMENTARA — CST] calculationSheetMenu dinonaktifkan sementara.
+  // calculationSheetMenu,
   getInitialSidebarAccordionState,
   getSidebarVisibility,
   knowledgeMenu,
@@ -196,26 +197,27 @@ describe("Berkas sidebar badge isolation", () => {
     assert.equal(badgeCalls.length, 1);
   });
 
-  it("keeps Knowledge Management and CST on the no-badge callback", () => {
-    assert.match(
-      DASHBOARD_SIDEBAR_SOURCE,
-      /knowledgeMenu\.map\(\(item\) => renderItem\(item\)\)/,
-    );
-    assert.match(
-      DASHBOARD_SIDEBAR_SOURCE,
-      /calculationSheetMenu\.map\(\(item\) => renderItem\(item\)\)/,
-    );
-  });
-
-  it("renders Knowledge Management and CST without Berkas badges", () => {
-    const nonBerkasMarkup = [knowledgeMenu, calculationSheetMenu]
-      .flat()
-      .map((item) => renderMenuItem(item))
-      .join("");
-
-    assert.doesNotMatch(nonBerkasMarkup, /Berkas membutuhkan tindakan/);
-    assert.doesNotMatch(nonBerkasMarkup, /bg-red-500/);
-  });
+  // [DINONAKTIFKAN SEMENTARA — CST] Blok test CST dinonaktifkan; uncomment untuk mengaktifkan kembali.
+  // it("keeps Knowledge Management and CST on the no-badge callback", () => {
+  //   assert.match(
+  //     DASHBOARD_SIDEBAR_SOURCE,
+  //     /knowledgeMenu\.map\(\(item\) => renderItem\(item\)\)/,
+  //   );
+  //   assert.match(
+  //     DASHBOARD_SIDEBAR_SOURCE,
+  //     /calculationSheetMenu\.map\(\(item\) => renderItem\(item\)\)/,
+  //   );
+  // });
+  //
+  // it("renders Knowledge Management and CST without Berkas badges", () => {
+  //   const nonBerkasMarkup = [knowledgeMenu, calculationSheetMenu]
+  //     .flat()
+  //     .map((item) => renderMenuItem(item))
+  //     .join("");
+  //
+  //   assert.doesNotMatch(nonBerkasMarkup, /Berkas membutuhkan tindakan/);
+  //   assert.doesNotMatch(nonBerkasMarkup, /bg-red-500/);
+  // });
 
   it("renders the Berkas badge when a count is supplied", () => {
     const berkasMarkup = renderMenuItem(berkasMenu[0], 5);

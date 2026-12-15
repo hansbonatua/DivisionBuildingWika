@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import {
+  PDOC_STATUS_FILTER_OPTIONS,
+  pdocStatusBadgeClass,
+  pdocStatusLabel,
+} from "@/components/dashboard/project-documentation/pdocStatus";
 
 // Project Documentation Summary Report.
 //
@@ -25,12 +30,14 @@ type SummaryProject = {
   project_name: string;
   project_location: string;
   project_year: number;
+  project_status: "finish" | "on_progress";
   months: SummaryMonthValue[];
 };
 
 type SummaryPayload = {
   year: number;
   available_years: number[];
+  project_available_years: number[];
   months: SummaryMonth[];
   rows: SummaryProject[];
 };
@@ -84,8 +91,11 @@ const bodyCell = "border-b border-outline/50 px-3 py-3 align-middle text-xs";
 
 export default function PdocSummaryPage() {
   const [selectedYear, setSelectedYear] = useState(() => jakartaYear());
+  const [projectYearFilter, setProjectYearFilter] = useState("");
+  const [projectStatusFilter, setProjectStatusFilter] = useState("");
   const [summary, setSummary] = useState<SummaryPayload | null>(null);
   const [availableYears, setAvailableYears] = useState<number[]>([]);
+  const [projectAvailableYears, setProjectAvailableYears] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
@@ -103,8 +113,15 @@ export default function PdocSummaryPage() {
       setLoading(true);
       setError(null);
       try {
+        const params = new URLSearchParams({ year: String(selectedYear) });
+        if (projectYearFilter !== "") {
+          params.set("project_year", projectYearFilter);
+        }
+        if (projectStatusFilter !== "") {
+          params.set("project_status", projectStatusFilter);
+        }
         const response = await fetch(
-          `/api/project-documentation/summary?year=${selectedYear}`,
+          `/api/project-documentation/summary?${params.toString()}`,
           { signal: controller.signal, cache: "no-store" },
         );
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -125,6 +142,13 @@ export default function PdocSummaryPage() {
               )
             : [],
         );
+        setProjectAvailableYears(
+          Array.isArray(body.data.project_available_years)
+            ? body.data.project_available_years.filter((year) =>
+                Number.isInteger(year),
+              )
+            : [],
+        );
       } catch {
         if (!active || controller.signal.aborted) return;
         setError(
@@ -140,11 +164,18 @@ export default function PdocSummaryPage() {
       active = false;
       controller.abort();
     };
-  }, [reloadToken, selectedYear]);
+  }, [reloadToken, selectedYear, projectYearFilter, projectStatusFilter]);
 
   const rows = summary?.rows ?? [];
   const months =
     summary?.months.length === 12 ? summary.months : FALLBACK_MONTHS;
+  const hasProjectFilters =
+    projectYearFilter !== "" || projectStatusFilter !== "";
+
+  function resetProjectFilters(): void {
+    setProjectYearFilter("");
+    setProjectStatusFilter("");
+  }
 
   return (
     <div className="space-y-6">
@@ -168,30 +199,84 @@ export default function PdocSummaryPage() {
       </div>
 
       <section className="rounded-2xl border border-outline/60 bg-white p-4 shadow-sm">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="w-full max-w-xs">
-            <label
-              htmlFor="pdoc-summary-year"
-              className="mb-1.5 block text-xs font-semibold text-slate-700"
-            >
-              Tahun Dokumentasi
-            </label>
-            <select
-              id="pdoc-summary-year"
-              value={selectedYear}
-              onChange={(event) => setSelectedYear(Number(event.target.value))}
-              className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3 text-xs font-semibold text-primary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
-            >
-              {yearOptions.map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+          <div className="grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label
+                htmlFor="pdoc-summary-year"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                Tahun Dokumentasi
+              </label>
+              <select
+                id="pdoc-summary-year"
+                value={selectedYear}
+                onChange={(event) => setSelectedYear(Number(event.target.value))}
+                className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3 text-xs font-semibold text-primary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
+              >
+                {yearOptions.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="pdoc-summary-project-year"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                Tahun Proyek
+              </label>
+              <select
+                id="pdoc-summary-project-year"
+                value={projectYearFilter}
+                onChange={(event) => setProjectYearFilter(event.target.value)}
+                className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3 text-xs font-semibold text-primary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
+              >
+                <option value="">Semua tahun proyek</option>
+                {projectAvailableYears.map((year) => (
+                  <option key={year} value={String(year)}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="pdoc-summary-project-status"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                Status Proyek
+              </label>
+              <select
+                id="pdoc-summary-project-status"
+                value={projectStatusFilter}
+                onChange={(event) => setProjectStatusFilter(event.target.value)}
+                className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3 text-xs font-semibold text-primary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
+              >
+                {PDOC_STATUS_FILTER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-          <p className="text-[11px] font-semibold text-primary/50">
-            {rows.length} project ditampilkan.
-          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            {hasProjectFilters ? (
+              <button
+                type="button"
+                onClick={resetProjectFilters}
+                className="h-10 rounded-lg border border-outline bg-white px-4 text-xs font-bold text-primary transition-colors hover:bg-background"
+              >
+                Reset
+              </button>
+            ) : null}
+            <p className="text-[11px] font-semibold text-primary/50">
+              {rows.length} project ditampilkan.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -259,8 +344,15 @@ export default function PdocSummaryPage() {
                       <span className="block font-bold text-primary">
                         {project.project_name}
                       </span>
-                      <span className="mt-0.5 block text-[10px] font-medium text-primary/50">
-                        {project.project_location} · {project.project_year}
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${pdocStatusBadgeClass(project.project_status)}`}
+                        >
+                          {pdocStatusLabel(project.project_status)}
+                        </span>
+                        <span className="text-[10px] font-medium text-primary/50">
+                          {project.project_location} · {project.project_year}
+                        </span>
                       </span>
                     </th>
                     {months.map((month) => {

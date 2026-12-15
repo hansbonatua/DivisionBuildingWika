@@ -74,14 +74,18 @@ export type RegulationAuditDto = {
   updated_at: string;
 };
 
+export type RegulationDocumentSourceType = "upload" | "link";
+
 export type RegulationDocumentDto = RegulationAuditDto & {
   id: string;
   kode: string;
   nama: string;
   sort_order: number;
-  file_name: string;
-  file_mime_type: string;
-  file_size_bytes: number;
+  file_name: string | null;
+  file_mime_type: string | null;
+  file_size_bytes: number | null;
+  source_type: RegulationDocumentSourceType | null;
+  link_url: string | null;
   note: string | null;
 };
 
@@ -204,7 +208,7 @@ function auditFields(
   };
 }
 
-function toDocumentDto(
+export function toDocumentDto(
   row: RegulationDocumentRow,
   usersById: ReadonlyMap<string, { id: string; name: string }>,
 ): RegulationDocumentDto {
@@ -217,8 +221,29 @@ function toDocumentDto(
     file_name: row.fileName,
     file_mime_type: row.fileMimeType,
     file_size_bytes: row.fileSizeBytes,
+    source_type:
+      row.sourceType === "link"
+        ? "link"
+        : row.sourceType === "upload"
+          ? "upload"
+          : null,
+    link_url: row.linkUrl,
     note: row.note,
   };
+}
+
+function normalizeLinkUrl(value: string | undefined): string {
+  const normalized = value?.trim() ?? "";
+  if (
+    normalized.length === 0 ||
+    normalized.length > 2000 ||
+    !/^https?:\/\//i.test(normalized)
+  ) {
+    throw new RegulationValidationError(
+      "Link harus diawali http:// atau https://",
+    );
+  }
+  return normalized;
 }
 
 function hasSqlState(error: unknown, code: string, depth = 0): boolean {
@@ -518,28 +543,50 @@ export async function createRegulationDocument(
     throw new RegulationNotFoundError("Sub-kategori tidak ditemukan");
   }
 
-  const verified = await verifyUploadSource({
-    fileName: input.file_name,
-    blobPathname: input.blob_pathname,
-  });
+  const isLink =
+    input.source_type === "link" ||
+    (input.source_type === undefined && input.link_url !== undefined);
+  const verified = isLink
+    ? null
+    : await verifyUploadSource({
+        fileName: input.file_name ?? "",
+        blobPathname: input.blob_pathname ?? "",
+      });
   const db = getPgDb();
   let id: string;
   try {
     id = await db.transaction(async (tx) => {
       const sortOrder = await nextDocumentSortOrder(subKategoriId, tx);
       return insertDocumentRow(
-        {
-          subKategoriId,
-          kode: normalizeKode(input.kode),
-          nama: normalizeNama(input.nama),
-          sortOrder,
-          filePathname: verified.filePathname,
-          fileName: verified.fileName,
-          fileMimeType: verified.fileMimeType,
-          fileSizeBytes: verified.fileSizeBytes,
-          note: normalizeNote(input.note),
-          createdBy: actor.id,
-        },
+        isLink
+          ? {
+              subKategoriId,
+              kode: normalizeKode(input.kode),
+              nama: normalizeNama(input.nama),
+              sortOrder,
+              filePathname: null,
+              fileName: null,
+              fileMimeType: null,
+              fileSizeBytes: null,
+              sourceType: "link",
+              linkUrl: normalizeLinkUrl(input.link_url),
+              note: normalizeNote(input.note),
+              createdBy: actor.id,
+            }
+          : {
+              subKategoriId,
+              kode: normalizeKode(input.kode),
+              nama: normalizeNama(input.nama),
+              sortOrder,
+              filePathname: verified?.filePathname ?? null,
+              fileName: verified?.fileName ?? null,
+              fileMimeType: verified?.fileMimeType ?? null,
+              fileSizeBytes: verified?.fileSizeBytes ?? null,
+              sourceType: "upload",
+              linkUrl: null,
+              note: normalizeNote(input.note),
+              createdBy: actor.id,
+            },
         tx,
       );
     });
@@ -584,19 +631,60 @@ export async function updateRegulationDocument(
   const note = normalizeOptionalNote(input.note);
   if (note !== undefined) patch.note = note;
 
+  const currentIsLink = current.sourceType === "link";
   let oldPathname: string | null = null;
-  if (input.file_name !== undefined && input.blob_pathname !== undefined) {
+
+  if (input.source_type === "link") {
+    if (!currentIsLink && current.filePathname) {
+      oldPathname = current.filePathname;
+    }
+    patch.sourceType = "link";
+    patch.linkUrl = normalizeLinkUrl(input.link_url);
+    patch.filePathname = null;
+    patch.fileName = null;
+    patch.fileMimeType = null;
+    patch.fileSizeBytes = null;
+  } else if (input.source_type === "upload") {
+    if (input.file_name !== undefined && input.blob_pathname !== undefined) {
+      const verified = await verifyUploadSource({
+        fileName: input.file_name,
+        blobPathname: input.blob_pathname,
+      });
+      if (verified.filePathname !== current.filePathname && current.filePathname) {
+        oldPathname = current.filePathname;
+      }
+      patch.filePathname = verified.filePathname;
+      patch.fileName = verified.fileName;
+      patch.fileMimeType = verified.fileMimeType;
+      patch.fileSizeBytes = verified.fileSizeBytes;
+      patch.sourceType = "upload";
+      patch.linkUrl = null;
+    } else if (currentIsLink) {
+      throw new RegulationValidationError(
+        "Unggah file untuk mengubah sumber dokumen menjadi upload.",
+      );
+    }
+  } else if (input.file_name !== undefined && input.blob_pathname !== undefined) {
+    if (currentIsLink) {
+      throw new RegulationValidationError(
+        "Dokumen link tidak memiliki file. Ubah sumber ke upload terlebih dahulu.",
+      );
+    }
     const verified = await verifyUploadSource({
       fileName: input.file_name,
       blobPathname: input.blob_pathname,
     });
-    if (verified.filePathname !== current.filePathname) {
+    if (verified.filePathname !== current.filePathname && current.filePathname) {
       oldPathname = current.filePathname;
     }
     patch.filePathname = verified.filePathname;
     patch.fileName = verified.fileName;
     patch.fileMimeType = verified.fileMimeType;
     patch.fileSizeBytes = verified.fileSizeBytes;
+  } else if (input.link_url !== undefined) {
+    throw new RegulationValidationError(
+      "source_type wajib disertakan untuk mengubah link_url",
+    );
   }
 
   const db = getPgDb();
@@ -653,7 +741,9 @@ export async function deleteRegulationDocument(
     mapWriteError(error);
   }
 
-  await deleteBlobBestEffort(current.filePathname);
+  if (current.filePathname) {
+    await deleteBlobBestEffort(current.filePathname);
+  }
   return { deleted: true, id };
 }
 
@@ -665,6 +755,9 @@ export async function getRegulationDocumentFile(
   const row = await findDocumentById(id);
   if (!row) {
     throw new RegulationNotFoundError("Dokumen tidak ditemukan");
+  }
+  if (row.sourceType === "link" || !row.filePathname || !row.fileName) {
+    throw new RegulationNotFoundError("Dokumen ini tidak memiliki file");
   }
 
   const download = await openBlobDownload(row.filePathname);
@@ -678,7 +771,7 @@ export async function getRegulationDocumentFile(
       normalizeMimeType(download.contentType) ||
       row.fileMimeType ||
       "application/octet-stream",
-    size: download.size > 0 ? download.size : row.fileSizeBytes,
+    size: download.size > 0 ? download.size : (row.fileSizeBytes ?? 0),
     fileName: row.fileName,
   };
 }

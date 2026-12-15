@@ -20,7 +20,7 @@ type AdminTab = LearningContentType | "categories";
 const TABS: { key: AdminTab; label: string }[] = [
   { key: "sharing", label: "Sharing" },
   { key: "training", label: "Training" },
-  { key: "certificate", label: "Certificate" },
+  { key: "certificate", label: "Informasi" },
   { key: "categories", label: "Kategori" },
 ];
 
@@ -177,7 +177,7 @@ export default function LearningAdminPage() {
           Admin Control
         </h1>
         <p className="mt-1 max-w-3xl text-base text-primary/70">
-          Kelola konten Sharing Session, Training, dan Certificate beserta
+          Kelola konten Sharing Session, Training, dan Informasi beserta
           kategorinya.
         </p>
       </div>

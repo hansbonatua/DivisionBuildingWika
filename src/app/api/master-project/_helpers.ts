@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { ZodError } from "zod";
 import { requireUser, UnauthenticatedError } from "@/lib/auth/current-user";
 import {
   MasterProjectConflictError,
@@ -61,6 +62,18 @@ export async function parseJsonBody(
       ),
     };
   }
+}
+
+export function validationErrorResponse(error: ZodError): NextResponse {
+  return NextResponse.json(
+    {
+      error: {
+        message: "Validasi gagal",
+        details: error.flatten().fieldErrors,
+      },
+    },
+    { status: 400 },
+  );
 }
 
 const UUID_RE =

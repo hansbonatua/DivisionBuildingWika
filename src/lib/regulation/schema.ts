@@ -59,6 +59,18 @@ const blobPathnameField = z
     "Path file tidak valid atau berada di luar folder Regulation",
   );
 
+const linkUrlField = z
+  .string()
+  .trim()
+  .min(1, "Link wajib diisi")
+  .max(2000, "Link maksimal 2000 karakter")
+  .refine(
+    (value) => /^https?:\/\//i.test(value),
+    "Link harus diawali http:// atau https://",
+  );
+
+const sourceTypeField = z.enum(["upload", "link"]);
+
 const uuidField = z.uuid("ID tidak valid");
 
 export const createSubKategoriSchema = z
@@ -86,10 +98,59 @@ export const createDocumentSchema = z
     kode: kodeField,
     nama: namaField,
     note: noteField,
-    file_name: fileNameField,
-    blob_pathname: blobPathnameField,
+    source_type: sourceTypeField.optional(),
+    link_url: linkUrlField.optional(),
+    file_name: fileNameField.optional(),
+    blob_pathname: blobPathnameField.optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((value, context) => {
+    const isLink =
+      value.source_type === "link" ||
+      (value.source_type === undefined && value.link_url !== undefined);
+    const hasFileFields =
+      value.file_name !== undefined || value.blob_pathname !== undefined;
+
+    if (isLink) {
+      if (value.link_url === undefined) {
+        context.addIssue({
+          code: "custom",
+          path: ["link_url"],
+          message: "Link wajib diisi",
+        });
+      }
+      if (hasFileFields) {
+        context.addIssue({
+          code: "custom",
+          path: ["file_name"],
+          message: "Dokumen link tidak boleh menyertakan file",
+        });
+      }
+      return;
+    }
+
+    if (value.link_url !== undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["link_url"],
+        message: "Link hanya untuk sumber link",
+      });
+    }
+    if (value.file_name === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["file_name"],
+        message: "Nama file wajib diisi",
+      });
+    }
+    if (value.blob_pathname === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["blob_pathname"],
+        message: "Path file wajib diisi",
+      });
+    }
+  });
 
 export type CreateDocumentInput = z.infer<typeof createDocumentSchema>;
 
@@ -98,6 +159,8 @@ export const updateDocumentSchema = z
     kode: kodeField.optional(),
     nama: namaField.optional(),
     note: optionalNoteField,
+    source_type: sourceTypeField.optional(),
+    link_url: linkUrlField.optional(),
     file_name: fileNameField.optional(),
     blob_pathname: blobPathnameField.optional(),
   })
@@ -113,10 +176,44 @@ export const updateDocumentSchema = z
         message: "Nama file dan path file harus dikirim bersamaan",
       });
     }
+
+    if (value.source_type === "link") {
+      if (value.link_url === undefined) {
+        context.addIssue({
+          code: "custom",
+          path: ["link_url"],
+          message: "Link wajib diisi",
+        });
+      }
+      if (hasFile) {
+        context.addIssue({
+          code: "custom",
+          path: ["file_name"],
+          message: "Dokumen link tidak boleh menyertakan file",
+        });
+      }
+    } else if (value.source_type === "upload") {
+      if (value.link_url !== undefined) {
+        context.addIssue({
+          code: "custom",
+          path: ["link_url"],
+          message: "Link hanya untuk sumber link",
+        });
+      }
+    } else if (value.link_url !== undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["link_url"],
+        message: "source_type wajib disertakan untuk mengubah link_url",
+      });
+    }
+
     if (
       value.kode === undefined &&
       value.nama === undefined &&
       value.note === undefined &&
+      value.source_type === undefined &&
+      value.link_url === undefined &&
       !hasFile
     ) {
       context.addIssue({

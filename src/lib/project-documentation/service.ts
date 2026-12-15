@@ -6,7 +6,9 @@ import {
   getDocumentationSummary,
   listDocumentationYears,
   listProjectDocumentations,
+  listProjectYears,
   upsertProjectDocumentation,
+  type ProjectDocumentationFilters,
   type ProjectDocumentationListRow,
   type ProjectDocumentationSummaryRow,
   type ProjectDocumentationUpdate,
@@ -21,7 +23,10 @@ import {
   isForeignKeyViolation,
   isUniqueViolation,
 } from "@/lib/pg/errors";
-import { PDOC_WEEKS } from "@/lib/project-documentation/constants";
+import {
+  PDOC_WEEKS,
+  type ProjectDocumentationProjectStatus,
+} from "@/lib/project-documentation/constants";
 import { getPgDb } from "@/lib/pg/client";
 
 // Business logic for Project Documentation (PDOC).
@@ -58,6 +63,7 @@ export type ProjectDocumentationDto = {
   project_name: string;
   project_location: string;
   project_year: number;
+  project_status: ProjectDocumentationProjectStatus;
   year: number;
   month: number;
   documented: boolean;
@@ -70,6 +76,7 @@ export type ProjectDocumentationDto = {
 export type ProjectDocumentationListDto = {
   period: ProjectDocumentationPeriod;
   available_years: number[];
+  project_available_years: number[];
   rows: ProjectDocumentationDto[];
 };
 
@@ -85,12 +92,14 @@ export type ProjectDocumentationSummaryProjectDto = {
   project_name: string;
   project_location: string;
   project_year: number;
+  project_status: ProjectDocumentationProjectStatus;
   months: ProjectDocumentationSummaryMonthDto[];
 };
 
 export type ProjectDocumentationSummaryDto = {
   year: number;
   available_years: number[];
+  project_available_years: number[];
   months: { month: number; label: string }[];
   rows: ProjectDocumentationSummaryProjectDto[];
 };
@@ -231,6 +240,10 @@ function toWeekDto(
   };
 }
 
+function toProjectStatus(value: string): ProjectDocumentationProjectStatus {
+  return value === "on_progress" ? "on_progress" : "finish";
+}
+
 export function toProjectDocumentationDto(
   row: ProjectDocumentationListRow,
   period: ProjectDocumentationPeriod,
@@ -240,6 +253,7 @@ export function toProjectDocumentationDto(
     project_name: row.projectName,
     project_location: row.projectLocation,
     project_year: row.projectYear,
+    project_status: toProjectStatus(row.projectStatus),
     year: period.year,
     month: period.month,
     documented: row.documentationId !== null,
@@ -318,6 +332,7 @@ export function buildProjectDocumentationSummary(
   rows: ProjectDocumentationSummaryRow[],
   year: number,
   availableYears: number[],
+  projectAvailableYears: number[] = [],
 ): ProjectDocumentationSummaryDto {
   const projects = new Map<string, ProjectDocumentationSummaryProjectDto>();
 
@@ -329,6 +344,7 @@ export function buildProjectDocumentationSummary(
         project_name: row.projectName,
         project_location: row.projectLocation,
         project_year: row.projectYear,
+        project_status: toProjectStatus(row.projectStatus),
         months: createEmptySummaryMonths(),
       };
       projects.set(row.projectId, project);
@@ -352,11 +368,26 @@ export function buildProjectDocumentationSummary(
   return {
     year,
     available_years: availableYears,
+    project_available_years: projectAvailableYears,
     months: SUMMARY_MONTH_LABELS.map((label, index) => ({
       month: index + 1,
       label,
     })),
     rows: [...projects.values()],
+  };
+}
+
+export function buildProjectDocumentationListDto(
+  period: ProjectDocumentationPeriod,
+  rows: ProjectDocumentationListRow[],
+  documentationYears: number[],
+  projectYears: number[],
+): ProjectDocumentationListDto {
+  return {
+    period,
+    available_years: buildAvailableYears(documentationYears, period.year),
+    project_available_years: projectYears,
+    rows: rows.map((row) => toProjectDocumentationDto(row, period)),
   };
 }
 
@@ -418,18 +449,20 @@ export async function listDocumentations(
   actor: ProjectDocumentationActor,
   year: number,
   month: number,
+  filters: ProjectDocumentationFilters = {},
 ): Promise<ProjectDocumentationListDto> {
   assertViewAccess(actor);
-  const [rows, years] = await Promise.all([
-    listProjectDocumentations(year, month),
+  const [rows, years, projectYears] = await Promise.all([
+    listProjectDocumentations(year, month, filters),
     listDocumentationYears(),
+    listProjectYears(),
   ]);
-  const period = { year, month };
-  return {
-    period,
-    available_years: buildAvailableYears(years, year),
-    rows: rows.map((row) => toProjectDocumentationDto(row, period)),
-  };
+  return buildProjectDocumentationListDto(
+    { year, month },
+    rows,
+    years,
+    projectYears,
+  );
 }
 
 export async function updateDocumentation(
@@ -480,15 +513,18 @@ export async function updateDocumentation(
 export async function getSummary(
   actor: ProjectDocumentationActor,
   year: number,
+  filters: ProjectDocumentationFilters = {},
 ): Promise<ProjectDocumentationSummaryDto> {
   assertViewAccess(actor);
-  const [rows, years] = await Promise.all([
-    getDocumentationSummary(year),
+  const [rows, years, projectYears] = await Promise.all([
+    getDocumentationSummary(year, filters),
     listDocumentationYears(),
+    listProjectYears(),
   ]);
   return buildProjectDocumentationSummary(
     rows,
     year,
     buildAvailableYears(years, year),
+    projectYears,
   );
 }

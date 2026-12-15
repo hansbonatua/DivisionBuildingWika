@@ -5,6 +5,407 @@ Dokumentasi audit repository ada di `docs/audit/`; dokumen ini mencatat **peruba
 
 ---
 
+## DL-2026-12-15-09 — Menonaktifkan sementara CST dan 3 submenu Standard & Regulation via comment (tanpa hapus kode, DB, atau permission)
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-CST` + `ENT-REGULATION` |
+| Tanggal | 15 Desember 2026 |
+| Status | **SELESAI IMPLEMENTASI — verifikasi visual pasca-login pending (TD-03)**; belum di-commit |
+| Commit | **belum di-commit** (instruksi: no commit/push); HEAD `df61db7` — `Feat(Core- enterprise):Project Achrive develop` |
+| Branch | `main` |
+| Migration | **tidak ada migration baru** — 36 file (`0000`–`0035`), journal file 36 entry; DB, CHECK, dan permission tidak diubah |
+| Dokumen | pass P8 Mini ini hanya memperbarui `CURRENT_PROJECT_STATE.md`, `DEVELOPMENT_MASTER_LOG.md`, `FEATURE_REGISTER.md` |
+
+### Konteks
+Permintaan Owner: menonaktifkan sementara Calculation Sheet Template (CST) dan submenu SNI, Peraturan Pemerintah, serta Standard/Code Internasional; modul akan dikembangkan di versi berikutnya. Kode tidak boleh dihapus, modul lain tidak boleh terganggu, dan DB tidak boleh di-drop.
+
+### Temuan audit
+- CST terdiri dari 21 file independen → aman di-comment semua.
+- Regulation memiliki 5 submenu yang shared di satu halaman dinamis `[disiplin]`, API dinamis, dan komponen/service shared → comment per-file akan mematikan semuanya. Solusi: comment 3 entry di `REGULATION_DISCIPLINES` (+ deskripsi + label), sisakan `prosedur_wika` + `lainnya`; file shared tidak disentuh.
+- Tidak ada modul lain yang mengimpor CST/Regulation.
+
+### Keputusan P3
+- CST: comment seluruh 21 file + stub `notFound()`/404 agar build valid; sidebar comment bagian CST; test CST di-comment/disesuaikan.
+- Regulation: comment 3 entry di `constants.ts`, `regulation-ui.ts`, dan `REGULATION_MENU_LABELS`; file shared tetap; test Regulation tetap.
+- Pilihan keamanan A: route mutasi ID-based dibiarkan; data tetap. DB/migration/CHECK/permission tidak diubah.
+
+### Implementasi
+- CST 21 file di-comment: lib (`constants`, `schema`, `repository`, `service`, `cst-draft` + 3 test), API (`_helpers`, `route`, `[id]/route`, `pic-options/route` + `_helpers.test`), halaman (`layout`, `page`, `summary/page`, `[kategori]/page`), komponen (`CalculationSheetTemplatePage`, `CalculationSheetSummaryPage`, `CstTable`, `cstSummaryExportPdf`).
+- Stub: 3 page (`page.tsx`, `summary/page.tsx`, `[kategori]/page.tsx`) → `DisabledPage` dengan `notFound()`; 1 layout (`layout.tsx`) → `DisabledLayout` dengan `notFound()`; 3 route API (`route.ts`, `[id]/route.ts`, `pic-options/route.ts`) → `GET` JSON 404 `{ error: { message: "Modul dinonaktifkan" } }`; semuanya ditandai `// STUB — modul dinonaktifkan sementara.`.
+- Sidebar: `DashboardSidebar.tsx` — comment import `CST_CATEGORIES`, `isCalculationSheetPath`, `calculationSheetMenu`, `showCalculationSheet`, `calculationSheetOpen`, `isCalculationSheetRoute`, dan blok JSX accordion CST; field `showCalculationSheet`/`calculationSheetOpen` dikeluarkan dari tipe/state; kontribusi CST dihapus dari `showCoreEnterprise`.
+- Regulation entry: `src/lib/regulation/constants.ts` (`sni`, `peraturan_pemerintah`, `standar_internasional`), `src/components/dashboard/regulation/regulation-ui.ts` (3 deskripsi), dan `REGULATION_MENU_LABELS` di `DashboardSidebar.tsx`.
+- Test: `src/components/dashboard/calculationSheetSidebar.test.ts` di-comment seluruhnya; `DashboardSidebar.test.ts` — import `calculationSheetMenu` dan 2 blok test CST di-comment; 4 test CST lain ikut ter-comment.
+
+### Verifikasi
+| Pemeriksaan | Hasil |
+|---|---|
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npx eslint` semua file yang diubah | PASS (exit 0) |
+| `npm test` | **377/377 PASS**, 78 suite, 62 file, 0 fail (sebelum 427/427, 92 suite; 50 test CST di-comment) |
+| `git diff --check` | PASS (exit 0) |
+| `npm run build` | PASS (exit 0) dengan stub CST |
+| `git status --short` | 80 entri: 63 modified + 17 untracked (termasuk perubahan pre-existing); pass ini hanya mengubah file CST/sidebar/Regulation entry/test yang disepakati |
+| `git rev-parse --short HEAD` | `df61db7` |
+| Manual API | `GET /api/calculation-sheet-template` → 404; `GET /api/calculation-sheet-template/pic-options` → 404 |
+| Manual menu | `regulationMenu` aktual hanya 2 item: `Prosedur dan Instruksi Kerja WIKA`, `Lainnya` |
+| Manual halaman | semua URL dashboard tanpa sesi → 307 ke `/login`; 404 halaman CST/3 slug Regulation dan fungsi 2 submenu tersisa belum terverifikasi visual pasca-login |
+
+### Reversibilitas
+Uncomment 21 file CST, uncomment 3 entry Regulation di 3 tempat (`constants.ts`, `regulation-ui.ts`, `REGULATION_MENU_LABELS`), uncomment bagian CST di sidebar + test CST. Tidak ada kode dihapus; DB/permission utuh.
+
+### Status & pending
+- Selesai implementasi; verifikasi visual pasca-login pending (TD-03); belum di-commit.
+- Pending: verifikasi visual pasca-login — CST 404, 3 slug Regulation 404, 2 submenu tersisa (`prosedur_wika`, `lainnya`) tetap berjalan, sidebar tidak menampilkan CST dan hanya 2 submenu Regulation.
+
+### Sinkronisasi dokumentasi P8 Mini (pass ini)
+- `CURRENT_PROJECT_STATE.md` — metadata (working tree 80 entri, test 377/377, 78 suite, 62 file), skala kode, §2.2 baris CST + Standard & Regulation, §4 test, TD-03 (f), §7, §8, §9.
+- `FEATURE_REGISTER.md` — `ENT-CST` dan `ENT-REGULATION`; entri modul lain tidak diubah.
+- `DEVELOPMENT_MASTER_LOG.md` — entri ini (paling atas).
+
+---
+
+## DL-2026-12-15-08 — Migration `0033_project_archives`, `0034_master_project_status`, `0035_project_gallery` APPLIED + P8 Sinkronisasi Dokumentasi
+
+| Field | Nilai |
+|---|---|
+| Feature ID | lintas modul (dokumentasi + status migration) |
+| Tanggal | 15 Desember 2026 |
+| Status | **DOKUMENTASI / STATUS MIGRATION** — hanya memperbarui 3 dokumen governance; tidak mengubah kode, DB, migration, atau konfigurasi |
+| Commit | **belum di-commit** (instruksi: no commit/push); HEAD `df61db7` — `Feat(Core- enterprise):Project Achrive develop` |
+| Branch | `main` |
+| Migration | 36 file (`0000`–`0035`), journal file 36 entry; journal database **36 entry**; `0033`, `0034`, `0035` **APPLIED di lokal** (laporan Owner, 15 Desember 2026) |
+
+### Konteks
+Owner mengonfirmasi migration `0033_project_archives`, `0034_master_project_status`, dan `0035_project_gallery` sudah dijalankan di lokal dengan metode `drizzle-kit migrate` (atau sesuai catatan Owner), tanpa error, dan journal database berisi 36 entry. Owner menyatakan semuanya aman/cocok. Status produksi belum bisa diverifikasi dari kode, jadi dicatat sebagai **APPLIED di lokal (laporan Owner, 15 Desember 2026); status produksi perlu verifikasi**.
+
+### Status migration
+- `0033_project_archives` — **APPLIED di lokal** (laporan Owner, 15 Desember 2026); status produksi perlu verifikasi.
+- `0034_master_project_status` — **APPLIED di lokal** (laporan Owner, 15 Desember 2026); status produksi perlu verifikasi.
+- `0035_project_gallery` — **APPLIED di lokal** (laporan Owner, 15 Desember 2026); status produksi perlu verifikasi.
+- Metode: `drizzle-kit migrate` (catatan Owner); **tidak ada error**; journal database 36 entry.
+- `0031_user_activity_logs` tetap belum tercatat APPLIED di dokumen mana pun (TD-07).
+- Revisi Green Building CMS tidak menambah migration.
+
+### Sinkronisasi dokumentasi P8 (pass ini)
+- `CURRENT_PROJECT_STATE.md` — header Migration (0033/0034/0035 APPLIED di lokal, journal database 36 entry, status produksi perlu verifikasi); §2.2 baris Master Project, Gallery Project, Project Archive; §3.1 butir 0033/0034/0035; §3.2 status tiga migration; §7 baris riwayat Gallery Project, Revisi Master Project, Project Archive; §9 status APPLIED migrasi.
+- `FEATURE_REGISTER.md` — `ENT-MASTER`, `ENT-PROJECT-ARCHIVE`, `ENT-PROJECT-GALLERY` migration belum APPLIED → APPLIED di lokal (laporan Owner, 15 Desember 2026; status produksi perlu verifikasi). Entri `CMS-GREEN` sudah memiliki keterangan revisi dari pass sebelumnya, tidak diubah lagi; entri modul lain tidak diubah.
+- `DEVELOPMENT_MASTER_LOG.md` — entri ini. Entri revisi Green Building **`DL-2026-12-15-07` sudah ada di pass sebelumnya dan tidak diduplikasi**.
+- Verifikasi angka pass ini: `npm test` **427/427 PASS** (92 suite, 62 file); `git rev-parse --short HEAD` `df61db7`; `git status --short` 55 entri (38 modified + 17 untracked); `git diff --check` exit 0. Tidak ada perubahan `src/**`/`drizzle/**` pada pass ini.
+
+### Pending
+- Verifikasi visual/runtime Vercel untuk revisi Green Building CMS, Master Project, PDOC, Gallery Project, dan search Template & Form tetap menunggu Owner (TD-03). Status modul tidak diangkat ke ✅.
+- Status penerapan migration di database produksi (dan drift schema) belum diverifikasi dari kode.
+- Belum di-commit dan belum di-push.
+
+---
+
+## DL-2026-12-15-07 — Revisi Green Building CMS: Opsi level Pratama/Madya/Utama, default Certified, badge level di landing, preview CMS
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `CMS-GREEN` |
+| Tanggal | 15 Desember 2026 |
+| Status | **🟡 IMPLEMENTED BUT NOT FULLY VERIFIED** — `tsc`, ESLint (5 file scope), `npm test` **427/427 PASS** (92 suite, 62 file), `git diff --check`, dan `npm run build` PASS; visual/runtime Vercel belum dicek Owner (masuk TD-03) |
+| Commit | **belum di-commit** (instruksi: no commit/push); HEAD `df61db7` — `Feat(Core- enterprise):Project Achrive develop` |
+| Branch | `main` |
+| Migration | **tidak ada migration baru** — `level` tetap string bebas (trim, max 100) di Zod/Mongo, bukan enum; journal tetap 36 entry |
+| Dokumen | pass P8 Mini ini hanya memperbarui `CURRENT_PROJECT_STATE.md`, `DEVELOPMENT_MASTER_LOG.md`, `FEATURE_REGISTER.md` |
+
+### Konteks
+Permintaan Owner: (1) menambah opsi level **Pratama/Madya/Utama** yang digabung dengan opsi lama; (2) memperbaiki default form create menjadi **Certified** agar selaras dengan default Zod; (3) menampilkan level di kartu landing — sebelumnya field `level` sudah dikirim API publik tetapi tidak dipetakan/dirender; (4) memperbaiki preview CMS yang tidak menampilkan level.
+
+### Temuan audit (read-only)
+- `LEVEL_OPTIONS` ada di `src/lib/demo/green-building.ts`; opsi lama hanya `Platinum`, `Gold`, `Silver`, `Certified`.
+- Zod `level` adalah string bebas (`trim().max(100)`), bukan enum; default create = `"Certified"`; nilai baru otomatis valid tanpa perubahan schema/migration.
+- `findPublishedPublic()` di repository sudah memuat `level: 1` di projection; API publik sudah mengirim `level`.
+- `src/components/landing/GreenBuilding.tsx` hanya memetakan `projectName`, `imageUrl`, `imageAlt`, `score` (tipe `Certificate` tanpa `level`).
+- `CertificatePreview.tsx` tidak punya prop `level`; halaman edit tidak meneruskan level.
+- Inkonsistensi: `CertificateForm.tsx` memakai `LEVEL_OPTIONS[0]` (= `Platinum`) sebagai default, padahal default Zod `Certified`.
+- `Pratama/Madya/Utama` sebelumnya hanya ada di modul PostgreSQL `project_green_certificates` (migration `0028`), terpisah dari CMS MongoDB.
+
+### Implementasi (satu pass)
+- `src/lib/demo/green-building.ts` — `LEVEL_OPTIONS = ["Platinum", "Gold", "Silver", "Certified", "Pratama", "Madya", "Utama"]`; tambah `DEFAULT_LEVEL_OPTION = "Certified"`; `TYPE_OPTIONS`, `STATUS_OPTIONS`, `PUBLISH_OPTIONS` tidak diubah.
+- `src/lib/green-buildings/landing-mapper.ts` (baru) — tipe `Certificate` (tambah `level: string`) dan `GreenBuildingPublicPayload` (tambah `level?: unknown`), `toLandingCertificate(item)` dipindahkan dari komponen; guard `projectName`/`imageUrl` tetap; `level` di-trim ke string atau `""`; `alt`/`score` fallback sama seperti sebelumnya.
+- `src/lib/green-buildings/landing-mapper.test.ts` (baru) — 9 test `node:test` + `node:assert/strict` (opsi level + default, pemetaan level valid/kosong/bukan string/spasi, guard, fallback alt, score).
+- `src/components/landing/GreenBuilding.tsx` — hapus definisi lokal tipe + mapper, impor dari `@/lib/green-buildings/landing-mapper`; badge level di bawah `<h4>` nama proyek, hanya dirender bila `item.cert.level` tidak kosong; fetch, empty state, dan footer Score tidak berubah.
+- `src/components/dashboard/green-building/CertificateForm.tsx` — hanya impor `DEFAULT_LEVEL_OPTION` dan default state level: `initialData?.level ?? DEFAULT_LEVEL_OPTION`; dropdown dan field lain tidak berubah.
+- `src/components/dashboard/green-building/CertificatePreview.tsx` — prop opsional `level?: string`; render `Level: {level || "-"}` di bawah `certificationBody`; bagian lain preview tidak berubah.
+- `src/app/dashboard/green-building/[id]/edit/page.tsx` — meneruskan `level={liveValues?.level ?? certificate.level}` ke `CertificatePreview`.
+
+### Verifikasi
+| Pemeriksaan | Hasil | Sumber |
+|---|---|---|
+| `npx tsc --noEmit` | PASS (exit 0) | Freebuff |
+| `npx eslint` file scope | 5 file (options, mapper, test, form, preview) PASS (exit 0); `GreenBuilding.tsx` + `edit/page.tsx` punya 7 masalah pre-existing identik dengan `HEAD` (6 error + 1 warning, `react-hooks/*`), tidak diubah | Freebuff |
+| `npm test` | **427/427 PASS** (92 suite, 62 file, 0 fail) | Freebuff |
+| `git diff --check` | PASS (exit 0) | Freebuff |
+| `npm run build` | PASS (exit 0; landing page ikut ter-build) | Freebuff |
+| `git status --short` | 55 entri: 38 modified + 17 untracked; pass kode hanya 5 file scope + 2 file baru; pass dokumen ini hanya 3 file | Freebuff |
+| `git rev-parse --short HEAD` | `df61db7` | Freebuff |
+
+### Keputusan teknis
+- Badge level di baris bawah nama proyek (bukan overlay gambar), kelas `inline-flex w-fit items-center rounded-full border border-outline/30 bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-secondary`; teks level apa adanya.
+- Baris `Level: {level || "-"}` di preview ditempatkan di bawah `certificationBody`, memakai gaya teks redup yang sama dengan `Year: ...`.
+- `DEFAULT_LEVEL_OPTION` sebagai konstanta terpusat agar default tidak hardcode di dua tempat.
+- Guard `projectName`/`imageUrl` di mapper tidak berubah; tanpa perubahan API/schema/migration/RBAC/sidebar; tanpa dependency baru.
+
+### Pending
+- Verifikasi visual/runtime Vercel Owner: dropdown Level di form add memuat `Pratama`/`Madya`/`Utama` di belakang opsi lama dengan default `Certified`; form edit menampilkan level tersimpan (tidak tertimpa default); preview CMS menampilkan baris `Level: <nilai>`; kartu landing menampilkan badge level di bawah nama proyek dan tidak menampilkan badge bila level kosong. Masuk TD-03; status tetap 🟡 sampai verifikasi Owner. Catatan: 4 role tidak relevan — CMS dikelola Admin/Head Office, landing publik.
+- Belum di-commit dan belum di-push.
+
+### Catatan lint
+- 7 masalah ESLint pre-existing di `src/components/landing/GreenBuilding.tsx` dan `src/app/dashboard/green-building/[id]/edit/page.tsx` (`react-hooks/set-state-in-effect`, `react-hooks/refs`, `react-hooks/exhaustive-deps`) — di luar scope, tidak diubah (tercatat sebagai TD-14), dicatat untuk pass berikutnya bila file disentuh.
+
+### Sinkronisasi dokumentasi P8 Mini (pass ini)
+- `CURRENT_PROJECT_STATE.md` — header (55 entri working tree, 427/427, 92 suite, 62 file, build, revisi Green Building tanpa migration), ringkasan eksekutif, skala kode (file test 62/92/427), §2.1 baris CMS Green Building, §4, TD-03 (e), TD-14 baru, §7 baris revisi Green Building, §8 kalimat working tree, §9.
+- `DEVELOPMENT_MASTER_LOG.md` — entri ini (paling atas).
+- `FEATURE_REGISTER.md` — keterangan revisi pada baris `CMS-GREEN` (opsi level + default Certified, badge landing, baris `Level:` preview, tanpa migration, tanggal 15 Desember 2026, status tetap dengan catatan 🟡 menunggu verifikasi visual, lihat `DL-2026-12-15-07`). Entri modul lain tidak diubah.
+
+---
+
+## DL-2026-12-15-06 — Fitur Search Nama di Template & Form (+ P8 Sinkronisasi Dokumentasi)
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-TEMPLATE` |
+| Tanggal | 15 Desember 2026 |
+| Status | **IMPLEMENTED BUT NOT FULLY VERIFIED** — `tsc`, ESLint, `npm test` **419/419 PASS** (90 suite, 61 file), `npm run build`, dan `git diff --check` PASS; visual/runtime Vercel belum dicek Owner (masuk TD-03) |
+| Commit | **belum di-commit** (instruksi: no commit/push); HEAD `df61db7` — `Feat(Core- enterprise):Project Achrive develop` |
+| Branch | `main` |
+| Migration | **tidak ada migration baru** — search hanya memakai query `q` opsional di endpoint list yang sudah ada; journal tetap 36 entry |
+
+### Konteks
+Permintaan Owner: search nama di modul Template & Form. Audit read-only menemukan hanya ada kolom `name` (tidak ada kolom `judul`/`title`), endpoint list `GET /api/template-form` belum membaca query param, repository `listTemplateFormRows()` belum punya `where`/`ilike`, dan `TemplateFormTable.tsx` belum punya search. Diputuskan search hanya pada `name`.
+
+### Keputusan
+- Search hanya `template_forms.name`, server-side, `q` opsional; `templateFormListQuerySchema` `.strict()`, trim, max 200 (pesan "Pencarian maksimal 200 karakter").
+- `ilike(templateForms.name, %q%)` dengan `escapeLikePattern` lokal (`/[\\%_]/g` → `\\$&`); tanpa `q` tidak ada `where` (perilaku lama).
+- UI: input Cari Nama, debounce 300 ms, tombol Reset (muncul saat `searchInput`/`q` terisi), empty state "Tidak ada hasil." + Reset khusus saat `q` aktif; tanpa `q` tetap "Belum ada Template & Form.".
+- Tanpa pagination, tanpa migration, tanpa perubahan RBAC/sidebar; kontrak respons tetap `{ data: items }` tanpa `meta`; hanya file scope Template & Form yang disentuh.
+
+### Implementasi (satu pass)
+- `src/lib/template-form/schema.ts` — tambah `templateFormListQuerySchema`; schema create/update/delete tidak diubah.
+- `src/lib/template-form/repository.ts` — helper lokal `escapeLikePattern`, import `ilike`, `listTemplateFormRows(filters?: { search?: string })`; `orderBy` tetap `asc(name), asc(id)`; tanpa limit/offset.
+- `src/lib/template-form/service.ts` — `listTemplateForms(actor, query?: { q?: string })`; `q` kosong/spasi jadi `undefined`; mapping DTO tidak berubah; fungsi lain tidak disentuh.
+- `src/app/api/template-form/route.ts` — `GET(request: Request)`, baca `q`, normalisasi kosong jadi `undefined`, validasi `templateFormListQuerySchema` (400 "Validasi gagal" + `details`), response `{ data }` status 200; POST tidak berubah; `[id]/route.ts` tidak berubah.
+- `src/components/dashboard/template-form/TemplateFormTable.tsx` — state `searchInput` + `q`, debounce 300 ms (`setTimeout`), fetch `?q=` dengan efek `[reloadToken, q]`, kotak filter "Cari Nama" + ikon inline di dalam section di atas tabel, tombol Reset, empty state dua kondisi; fetch/loading/error/aksi baris tidak diubah.
+- `src/lib/template-form/schema.test.ts` — baru, 7 test (`{}`/`{q}`/trim/`""`/201 karakter/`{page}`/`q` non-string).
+
+### Verifikasi
+| Pemeriksaan | Hasil | Sumber |
+|---|---|---|
+| `npx tsc --noEmit` | PASS (exit 0) | Freebuff |
+| `npx eslint` 6 file scope | PASS (exit 0) | Freebuff |
+| `npm test` | **419/419 PASS** (90 suite, 61 file, 0 fail) | Freebuff |
+| `git diff --check` | PASS (exit 0; warning LF→CRLF Windows) | Freebuff |
+| `npm run build` | PASS (exit 0; route `/dashboard/template-form` terbentuk) | Freebuff |
+| `git status --short` | 48 entri: 33 modified + 15 untracked; pass P4 hanya 5 file scope + 1 test baru | Freebuff |
+| `git rev-parse --short HEAD` | `df61db7` | Freebuff |
+
+### Pending
+- Verifikasi visual/runtime 4 role di `/dashboard/template-form`: input Cari Nama muncul, daftar terfilter setelah debounce 300 ms, tombol Reset muncul saat ada input, Reset memuat ulang penuh, "Tidak ada hasil." + Reset saat kosong dengan `q`, "Belum ada Template & Form." saat kosong tanpa `q`. Masuk TD-03; status tetap 🟡 sampai verifikasi Owner.
+- Belum di-commit dan belum di-push.
+
+### Temuan audit (bukan perubahan scope)
+- Hanya `template_forms.name` yang dicari; tidak ada kolom judul/title.
+- `docs/audit/04_DATABASE_SCHEMA.md` §2.8 belum menampilkan `created_at`/`updated_at` (temuan dokumentasi lama; tidak diubah).
+
+### Sinkronisasi dokumentasi P8 (pass ini)
+- `CURRENT_PROJECT_STATE.md` — header (48 entri working tree, 419/419, 90 suite, 61 file, build; migration 36/36; search Template & Form tanpa migration), ringkasan eksekutif, skala kode (test 61/90/419, permission 44, tabel 38), §2.2 baris Template & Form, §3.1–§3.3, §4, TD-03 (d), §7 baris baris baru search Template & Form, §8 kalimat working tree ("bersih" → 48 entri belum di-commit), §9.
+- `FEATURE_REGISTER.md` — `ENT-TEMPLATE` keterangan search nama + `DL-2026-12-15-06`; `ENT-MASTER`, `ENT-PDOC`, `ENT-PROJECT-GALLERY` angka test disinkronkan ke 419/419, 90 suite; entri modul lain tidak diubah.
+- `DEVELOPMENT_MASTER_LOG.md` — entri ini; `DL-2026-12-15-05` (P8 sebelumnya), `-04` (Gallery), `-03` (PDOC), `-02` (Master Project) sudah ada, tidak diduplikasi. Temuan `docs/design/PDOC_P2_AUDIT.md` (`src/lib/documentation/access.ts` tidak ada) sudah tercatat di `DL-2026-12-15-05`.
+- Koreksi fakta: pass P8 sebelumnya menulis "Permission RBAC 42" pada brief; kode aktual (`src/lib/auth/permissions.ts`) berisi **44 permission** — dokumen memakai 44. `TECHNICAL_HELP_MANAGE` sudah Admin-only (`[]` di `NON_ADMIN_PERMISSION_ROLES`, baris 202) dan tidak diubah.
+
+---
+
+## DL-2026-12-15-05 — P8 Sinkronisasi Dokumentasi: Revisi Master Project, PDOC, dan Submenu Gallery Project
+
+| Field | Nilai |
+|---|---|
+| Feature ID | lintas modul (dokumentasi) |
+| Tanggal | 15 Desember 2026 |
+| Status | **DOKUMENTASI** — hanya memperbarui 3 dokumen governance; tidak mengubah kode, DB, migration, atau konfigurasi |
+| Commit | **belum di-commit** (instruksi: no commit/push); HEAD `df61db7` — `Feat(Core- enterprise):Project Achrive develop` |
+| Branch | `main` |
+| Migration | 36 file (`0000`–`0035`), journal 36 entry; `0033_project_archives`, `0034_master_project_status`, `0035_project_gallery` **BELUM APPLIED** |
+
+### Perubahan
+- **`CURRENT_PROJECT_STATE.md`** — header (89 suite / 412 test / 60 file, working tree 42 entri, migration 36 entry dengan `0034` + `0035` BELUM APPLIED); ringkasan eksekutif; skala kode (route API 111, halaman 73, komponen `.tsx` 159, permission 44, tabel 38, migration 36); §2.2 baris Project Documentation (revisi filter + badge + submenu Gallery) dan baris baru Gallery Project 🟡; §3.1–§3.3 migration `0035_project_gallery` + daftar 38 tabel; §4 test/build aktual; TD-03 mencakup revisi Master Project, revisi PDOC, dan Gallery Project; §7 riwayat 15 Des 2026 (PDOC + Gallery; Master Project sudah ada); §9 status APPLIED + verifikasi visual.
+- **`FEATURE_REGISTER.md`** — `ENT-MASTER` menghapus inkompatibilitas angka (412/412, 89 suite); `ENT-PDOC` ditambah catatan revisi filter tahun/status proyek + badge + `project_available_years`; entri baru `ENT-PROJECT-GALLERY` (status `IMPLEMENTED BUT NOT FULLY VERIFIED`, migration `0035`, lihat `DL-2026-12-15-04`). Baris `TECHNICAL_HELP_MANAGE` sudah Admin-only dari pass sebelumnya, tidak diubah.
+- **`DEVELOPMENT_MASTER_LOG.md`** — entri ini + `DL-2026-12-15-04` (Gallery Project) + `DL-2026-12-15-03` (revisi PDOC). Entri `DL-2026-12-15-02` (Master Project) dan `DL-2026-12-15-01` (Project Archive) sudah ada, tidak diduplikasi.
+
+### Temuan koreksi dokumentasi
+- `docs/design/PDOC_P2_AUDIT.md` menyebut `src/lib/documentation/access.ts`; file tersebut **tidak ada** di kode. Helper akses PDOC ada di `src/lib/project-documentation/service.ts` (`canViewDocumentation`/`canManageDocumentation`/`assertViewAccess`/`assertManageAccess`), dan helper akses Gallery ada di `src/lib/project-gallery/access.ts`. Dokumen design lama tidak diubah pada pass ini.
+- `FEATURE_REGISTER.md` sebelumnya sempat menyebut `TECHNICAL_HELP_MANAGE` untuk Admin & Head Office; kode aktual `NON_ADMIN_PERMISSION_ROLES["TECHNICAL_HELP_MANAGE"] = []` (Admin-only). Koreksi sudah ada di dokumen dari pass sebelumnya; diverifikasi ulang dan tidak diubah lagi.
+
+### Verifikasi
+| Pemeriksaan | Hasil | Sumber |
+|---|---|---|
+| `npm test` | **412/412 PASS** (89 suite, 60 file, 0 fail) | Freebuff |
+| `git rev-parse --short HEAD` | `df61db7` | Freebuff |
+| `git diff --check` | PASS (exit 0) | Freebuff |
+| Perubahan kode | **tidak ada** — hanya 3 file `docs/development/*.md` pada pass ini | `git status --short` |
+
+### Batasan
+- Tidak ada commit/push, migration/seed, atau perubahan `src/**`/`drizzle/**` pada pass ini.
+- Status revisi Master Project/PDOC tetap ✅ modul dengan catatan menunggu verifikasi visual; Gallery Project tetap 🟡 sampai verifikasi Owner.
+
+---
+
+## DL-2026-12-15-04 — Submenu Gallery Project di PDOC: tabel independen nama proyek + link, CRUD Admin & Head Office
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-PROJECT-GALLERY` |
+| Tanggal | 15 Desember 2026 |
+| Status | **IMPLEMENTED BUT NOT FULLY VERIFIED** — Sub-fase 1 (backend/DB) + Sub-fase 2 (UI + sidebar) selesai; `tsc`, ESLint, `npm test` **412/412 PASS** (89 suite, 60 file), `npm run build`, dan `git diff --check` PASS; visual/runtime Vercel belum dicek Owner (masuk TD-03); migration `0035_project_gallery` **belum APPLIED** |
+| Commit | **belum di-commit** (instruksi: no commit/push); HEAD `df61db7` |
+| Branch | `main` |
+| Migration | `0035_project_gallery` — file SQL + snapshot + journal ada; **BELUM APPLIED**; journal 36 entry |
+
+### Konteks
+Permintaan Owner: submenu baru **Gallery Project** di PDOC untuk akses cepat dokumentasi gallery proyek. Nama proyek diinput manual (tanpa FK ke Master Project) dan link wajib `https://`. CRUD hanya Admin & Head Office; role lain read-only.
+
+### Keputusan P1
+- Nama = teks bebas tanpa FK; tabel independen `project_gallery`.
+- Unik per `lower(btrim(name))`; link wajib `^https://`; nama 1–200, link 1–2000.
+- Tanpa pagination; search nama `q` server-side tetap ada.
+- Permission baru `PROJECT_GALLERY_MANAGE` (non-admin: Head Office; Admin via super-application rule); baca reuse `DOCUMENTATION_VIEW`.
+- Halaman `/dashboard/project-documentation/gallery`; modal Tambah/Edit/Hapus; item sidebar setelah Summary Report.
+
+### Sub-fase 1 — Backend & Database
+- `src/lib/pg/schema.ts`: tabel `projectGallery` setelah `projectArchives` (UUID PK, `name`, `link`, audit `created_by`/`updated_by`, timestamptz) + unique index `lower(btrim(name))`, index `created_at` + `id`, index `created_by`, CHECK nama 1–200, link 1–2000, link `^https://`; tipe `PgProjectGallery`/`NewPgProjectGallery`.
+- `drizzle/0035_project_gallery.sql` + `drizzle/meta/0035_snapshot.json` via `drizzle-kit generate --name project_gallery` (offline); journal entry idx 35.
+- `src/lib/auth/permissions.ts`: `PROJECT_GALLERY_MANAGE` di `PERMISSIONS` dan `NON_ADMIN_PERMISSION_ROLES: [HEAD_OFFICE_ROLE]`; tidak ada `_VIEW` baru.
+- `src/lib/project-gallery/{constants,access,schema,repository,service}.ts`; `src/app/api/project-gallery/{_helpers,route}.ts` dan `[id]/route.ts`.
+- Test baru: `src/lib/project-gallery/{access,schema}.test.ts`.
+- Verifikasi: `npx tsc --noEmit` exit 0; `npx eslint` file baru/berubah exit 0; `npm test` 408/408 PASS (87 suite); `git diff --check` exit 0.
+
+### Sub-fase 2 — UI & Sidebar
+- `src/app/dashboard/project-documentation/gallery/page.tsx` (Server Component; `canManage` dari `PROJECT_GALLERY_MANAGE`; memakai layout PDOC yang ada, tanpa layout baru).
+- `src/components/dashboard/project-gallery/{types.ts,api-error.ts,ProjectGalleryDialogShell.tsx,ProjectGalleryFormDialog.tsx,ProjectGalleryDeleteDialog.tsx,ProjectGalleryAdminPage.tsx}` (copy-adapt pola Project Archive, tanpa impor dari `project-archive/**` atau `project-documentation/**`).
+- `src/components/dashboard/DashboardSidebar.tsx`: entry "Gallery Project" di `projectDocumentationSubmenu` setelah Summary Report, ikon gambar.
+- Test baru: `src/components/dashboard/projectGallerySidebar.test.ts`.
+- Verifikasi: `npx tsc --noEmit` exit 0; `npx eslint` file Gallery + sidebar + test exit 0; `npm test` 412/412 PASS (89 suite); `npm run build` exit 0 (route `/dashboard/project-documentation/gallery` terbentuk); `git diff --check` exit 0.
+
+### Keputusan teknis
+- Modul independen: tidak mengimpor komponen/tipe/helper dari `project-archive/**` atau `project-documentation/**`.
+- Edit memakai data baris dari list (tidak ada endpoint `GET /api/project-gallery/[id]`).
+- Query list Zod `.strict()` menolak parameter asing (mis. `page`); respons GET `{ data }` tanpa `meta`.
+- DELETE mengembalikan `{ data: { id } }`.
+- Tanpa pagination; tanpa layout baru (pakai layout PDOC); `Cache-Control: private, no-store` di semua respons API.
+
+### File impacted
+- Database/backend: `src/lib/pg/schema.ts`, `src/lib/auth/permissions.ts`, `drizzle/0035_project_gallery.sql`, `drizzle/meta/0035_snapshot.json`, `drizzle/meta/_journal.json`, `src/lib/project-gallery/**`, `src/app/api/project-gallery/**`.
+- Frontend: `src/app/dashboard/project-documentation/gallery/page.tsx`, `src/components/dashboard/project-gallery/**`, `src/components/dashboard/DashboardSidebar.tsx`, `src/components/dashboard/projectGallerySidebar.test.ts`.
+- Pass dokumentasi: `docs/development/{CURRENT_PROJECT_STATE,DEVELOPMENT_MASTER_LOG,FEATURE_REGISTER}.md`.
+
+### Pending / risiko
+- Migration `0035_project_gallery` belum APPLIED ke database (tidak ada akses DB; tidak menjalankan migrate/push/seed).
+- Verifikasi visual 4 role di `/dashboard/project-documentation/gallery`: tabel tampil, search + Reset berfungsi, tombol CRUD hanya Admin/Head Office, sidebar item muncul di bawah Summary Report, modal tambah/edit/hapus bekerja. Masuk TD-03; status tetap 🟡 sampai verifikasi Owner.
+- Belum di-commit dan belum di-push.
+
+---
+
+## DL-2026-12-15-03 — Revisi PDOC: filter tahun/status proyek + badge status
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-PDOC` |
+| Tanggal | 15 Desember 2026 |
+| Status | **IMPLEMENTED & VERIFIED (modul) — revisi 🟡 menunggu verifikasi visual/runtime Vercel Owner (masuk TD-03)**; Sub-fase 1 backend/API + Sub-fase 2 UI selesai; `tsc`, ESLint, `npm test`, `npm run build`, dan `git diff --check` PASS; perubahan tidak mengubah schema/migration |
+| Commit | **belum di-commit** (instruksi: no commit/push); HEAD `df61db7` |
+| Branch | `main` |
+| Migration | tidak ada migration baru untuk revisi ini |
+
+### Konteks
+Permintaan Owner: filter proyek berdasarkan tahun dan status di PDOC (Rekap Bulanan + Summary) dan badge status proyek di baris/tabel.
+
+### Sub-fase 1 — Backend & API
+- `src/lib/project-documentation/constants.ts`: definisi status proyek PDOC.
+- `src/app/api/project-documentation/_helpers.ts`: parser filter `project_year` + `project_status` (string kosong = tanpa filter); builder filter bersama `buildMasterProjectFilterConditions`.
+- `src/lib/project-documentation/repository.ts`: filter Master Project via builder murni (bisa diuji tanpa DB).
+- `src/lib/project-documentation/service.ts`: meneruskan filter ke daftar & summary; respons list/summary menambah `project_status` dan `project_available_years` (additive; `available_years` lama tetap tahun dokumentasi).
+- Route GET `/api/project-documentation` dan `/api/project-documentation/summary` menerima `project_year` + `project_status`.
+- Test: `src/app/api/project-documentation/_helpers.test.ts`, `src/lib/project-documentation/repository.test.ts`, `src/lib/project-documentation/service.test.ts`.
+
+### Sub-fase 2 — UI
+- `src/components/dashboard/project-documentation/pdocStatus.ts` + test `pdocStatus.test.ts`: helper label/badge status proyek.
+- `ProjectDocumentationPage.tsx` (Rekap): filter tahun proyek + status proyek, badge status di bawah nama proyek, opsi tahun dari `project_available_years`.
+- `PdocSummaryPage.tsx` (Summary): filter tahun proyek + status proyek, badge status.
+- `PdocTable.tsx`: menampilkan badge status proyek.
+- Export PDF memakai `filteredRows` sehingga ikut filter aktif.
+- Verifikasi: `npx tsc --noEmit` exit 0; `npx eslint` file berubah exit 0; `npm test` PASS; `npm run build` exit 0; `git diff --check` exit 0.
+
+### Keputusan teknis
+- Perubahan additive: field/query lama tetap didukung; `available_years` lama tetap tahun dokumentasi, tahun proyek di `project_available_years`.
+- Filter status mengikuti status Master Project (`finish` / `on_progress`).
+- Dibaca dari Master Project (LEFT JOIN), bukan disalin ke tabel dokumentasi.
+
+### File impacted
+- `src/lib/project-documentation/{constants,repository,service,pdoc-draft,repository.test,pdoc-draft.test,service.test}.ts`, `src/app/api/project-documentation/{_helpers,_helpers.test,route,summary/route}.ts`.
+- `src/components/dashboard/project-documentation/{ProjectDocumentationPage,PdocSummaryPage,PdocTable,pdocStatus}.tsx/.ts`, `pdocStatus.test.ts`.
+
+### Pending / risiko
+- Verifikasi visual/runtime Vercel Owner (filter tahun + status, badge, Export PDF ikut filter) belum dijalankan; masuk TD-03. Status revisi tetap 🟡 sampai verifikasi Owner.
+- Belum di-commit dan belum di-push.
+
+---
+
+## DL-2026-12-15-02 — Revisi Master Project: kolom status + filter tahun/status
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-MASTER` |
+| Tanggal | 15 Desember 2026 |
+| Status | **COMPLETE AND VERIFIED (modul) — revisi 🟡 menunggu verifikasi visual/runtime Vercel Owner (masuk TD-03)**; Sub-fase 1 + Sub-fase 2 selesai; `tsc`, ESLint, `npm test` 387/387 (81 suite, 56 file), `npm run build`, dan `git diff --check` PASS; migration `0034_master_project_status` **belum APPLIED** |
+| Commit | **belum di-commit** (instruksi: no commit/push); HEAD `df61db7` — `Feat(Core- enterprise):Project Achrive develop` |
+| Branch | `main` |
+| Migration | `0034_master_project_status` — file SQL + snapshot + journal ada; **BELUM APPLIED**; journal 35 entry |
+
+### Konteks
+
+Permintaan Owner: tambah status **Finish / On progress** dan filter tahun & status di Master Project. Audit read-only menemukan kolom `year` sudah ada sejak migration `0008`; revisi `year` berarti memperketat CHECK menjadi 2000–2100. Kolom `status` adalah kolom baru dengan default `finish` untuk data lama (keputusan Owner). Perubahan bersifat additive; tidak ada permission baru, pagination, dependency npm baru, atau perubahan sidebar.
+
+### Sub-fase 1 — Backend & Database
+
+- **Schema/migration:** `src/lib/pg/schema.ts` — `masterProjects` menambah `status` (`text`, NOT NULL, default `finish`) + CHECK `master_projects_status_check` (`finish`/`on_progress`); CHECK `master_projects_year_check` diperketat menjadi `between 2000 and 2100`. Migration `drizzle/0034_master_project_status.sql` + `drizzle/meta/0034_snapshot.json` dibuat via `drizzle-kit generate`; journal bertambah entry idx 34. Migration lama tidak diubah.
+- **Zod:** `src/lib/master-project/schema.ts` — `statusField`, `MasterProjectStatus`, `createMasterProjectSchema` (status default `finish`), `updateMasterProjectSchema` (status opsional), `listMasterProjectQuerySchema`, `yearField` max 2100.
+- **Repository/service:** `src/lib/master-project/repository.ts` — filter `q`/`year`/`status`, `listMasterProjectYears`, kolom `status` di `masterProjectColumns`; `src/lib/master-project/service.ts` — `MasterProjectItem.status`, `listMasterProjects(actor, filters)`, `listMasterProjectYears(actor)`, status di create/update.
+- **Route/helper:** `src/app/api/master-project/route.ts` — GET mem-parse query via `listMasterProjectQuerySchema`, respons `{ data, meta: { available_years } }`; `src/app/api/master-project/_helpers.ts` — `validationErrorResponse` (format 400 existing: `message: "Validasi gagal"`, `details: error.flatten().fieldErrors`). `[id]/route.ts` tidak berubah (schema otomatis menerima status).
+- **Test baru:** `src/lib/master-project/schema.test.ts` (7 test).
+- **Verifikasi:** `npx tsc --noEmit` exit 0; `npx eslint` file berubah exit 0; `npm test` PASS; `git diff --check` exit 0.
+
+### Sub-fase 2 — UI
+
+- **Helper status:** `src/components/dashboard/master-project/masterProjectStatus.ts` (`statusLabel`, `statusBadgeClass`, `isMasterProjectStatus`, `DEFAULT_MASTER_PROJECT_STATUS`, `MASTER_PROJECT_STATUS_OPTIONS`) + test `masterProjectStatus.test.ts` (3 test); fallback status tak dikenal: label `—` + badge netral slate.
+- **Tabel daftar:** `MasterProjectTable.tsx` — kolom Status (badge emerald untuk `finish`, amber untuk `on_progress`, tepat setelah kolom Tahun), filter Tahun + Status + Reset, parsing `meta.available_years`, parameter endpoint hanya yang terisi, `colSpan` 7, skeleton 7 sel.
+- **Form:** `MasterProjectEditor.tsx` — select Status setelah field Tahun (default `finish`, fallback `finish`), validasi `year` max 2100, payload `status` di POST/PATCH.
+- **Verifikasi:** `npx tsc --noEmit` exit 0; `npx eslint` 4 file UI exit 0; `npm test` **387/387 PASS** (81 suite, 56 file); `git diff --check` exit 0; `npm run build` exit 0.
+
+### Keputusan teknis
+
+- Enum status memakai `text` + CHECK (bukan PG enum), konsisten dengan pola repo.
+- Data lama dan create baru default `finish`; update boleh mengubah status.
+- Tanpa pagination (tetap memuat semua baris); filter berjalan server-side.
+- Respons GET `{ data, meta: { available_years } }`; sidebar tidak berubah; modul lain tidak terdampak karena semua select kolom eksplisit.
+- `git diff --check` pada Windows Git Bash menampilkan warning LF→CRLF, exit tetap 0.
+
+### File impacted
+
+- Database/backend: `src/lib/pg/schema.ts`, `src/lib/master-project/{schema,repository,service}.ts`, `src/app/api/master-project/{route,_helpers}.ts`, `drizzle/0034_master_project_status.sql`, `drizzle/meta/0034_snapshot.json`, `drizzle/meta/_journal.json`.
+- Frontend: `src/components/dashboard/master-project/{MasterProjectTable,MasterProjectEditor}.tsx`, `src/components/dashboard/master-project/masterProjectStatus.ts`, `src/components/dashboard/master-project/masterProjectStatus.test.ts`, `src/lib/master-project/schema.test.ts`.
+- Pass dokumentasi ini hanya mengubah `docs/development/{CURRENT_PROJECT_STATE,DEVELOPMENT_MASTER_LOG,FEATURE_REGISTER}.md`.
+
+### Pending / risiko
+
+- Migration `0034_master_project_status` belum APPLIED; bila ada baris lama dengan `year` di luar 2000–2100 (tidak diverifikasi), constraint `year` baru dapat gagal saat migrate — Owner cek data sebelum menjalankan `0034`.
+- Verifikasi visual/runtime Vercel Owner (kolom Status, filter Tahun + Status, field Status di form) belum dijalankan; masuk TD-03. Status revisi tetap 🟡 sampai verifikasi Owner.
+- Sub-fase 1 + 2 belum di-commit dan belum di-push.
+
+---
+
 ## DL-2026-12-15-01 — Modul Core Enterprise Project Archive (Archive + Control Archive)
 
 | Field | Nilai |

@@ -16,6 +16,9 @@ import {
   parseJsonBody,
   parsePeriodPath,
   parsePeriodQuery,
+  parseProjectFilterQuery,
+  parseProjectStatus,
+  parseProjectYear,
   parseYearQuery,
 } from "@/app/api/project-documentation/_helpers";
 
@@ -168,6 +171,78 @@ describe("PDOC period parsing", () => {
       month: 1,
     });
     assert.equal(parsed.success, false);
+  });
+});
+
+describe("PDOC project filter parsing", () => {
+  it("parses project_year boundaries and treats empty as no filter", () => {
+    assert.equal(parseProjectYear(null), null);
+    assert.equal(parseProjectYear(""), null);
+    assert.equal(parseProjectYear("  "), null);
+    assert.equal(parseProjectYear("2000"), 2000);
+    assert.equal(parseProjectYear("2026"), 2026);
+    assert.equal(parseProjectYear("2100"), 2100);
+
+    for (const value of [
+      "1999",
+      "2101",
+      "26",
+      "abcd",
+      "2026.5",
+      "20266",
+      "-2026",
+    ]) {
+      assert.equal(parseProjectYear(value), "invalid", value);
+    }
+  });
+
+  it("parses project_status values and treats empty as no filter", () => {
+    assert.equal(parseProjectStatus(null), null);
+    assert.equal(parseProjectStatus(""), null);
+    assert.equal(parseProjectStatus("  "), null);
+    assert.equal(parseProjectStatus("finish"), "finish");
+    assert.equal(parseProjectStatus("on_progress"), "on_progress");
+
+    for (const value of ["done", "FINISH", "on progress", "x"]) {
+      assert.equal(parseProjectStatus(value), "invalid", value);
+    }
+  });
+
+  it("builds optional filters from the query string", () => {
+    assert.deepEqual(
+      parseProjectFilterQuery(
+        new Request(
+          "http://localhost/api/project-documentation?year=2026&month=1",
+        ),
+      ),
+      {},
+    );
+    assert.deepEqual(
+      parseProjectFilterQuery(
+        new Request(
+          "http://localhost/api/project-documentation?project_year=2026&project_status=on_progress",
+        ),
+      ),
+      { projectYear: 2026, projectStatus: "on_progress" },
+    );
+    assert.throws(
+      () =>
+        parseProjectFilterQuery(
+          new Request(
+            "http://localhost/api/project-documentation?project_year=1999",
+          ),
+        ),
+      ProjectDocumentationValidationError,
+    );
+    assert.throws(
+      () =>
+        parseProjectFilterQuery(
+          new Request(
+            "http://localhost/api/project-documentation?project_status=done",
+          ),
+        ),
+      ProjectDocumentationValidationError,
+    );
   });
 });
 

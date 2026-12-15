@@ -5,19 +5,20 @@ export const REGULATION_DISCIPLINES = [
     name: "Prosedur WIKA",
     sortOrder: 10,
   },
-  { key: "sni", slug: "sni", name: "SNI", sortOrder: 20 },
+  // [DINONAKTIFKAN SEMENTARA — Regulation] 3 submenu dinonaktifkan; uncomment untuk mengaktifkan kembali.
+  // { key: "sni", slug: "sni", name: "SNI", sortOrder: 20 },
   {
     key: "peraturan_pemerintah",
     slug: "peraturan-pemerintah",
-    name: "Peraturan Pemerintah",
+    name: "Regulasi",
     sortOrder: 30,
   },
-  {
-    key: "standar_internasional",
-    slug: "standar-internasional",
-    name: "Standar Internasional",
-    sortOrder: 40,
-  },
+  // {
+  //   key: "standar_internasional",
+  //   slug: "standar-internasional",
+  //   name: "Standar Internasional",
+  //   sortOrder: 40,
+  // },
   { key: "lainnya", slug: "lainnya", name: "Lainnya", sortOrder: 50 },
 ] as const;
 

@@ -48,7 +48,7 @@ export type LearningContentDialogState =
 export const LEARNING_TYPE_LABELS: Record<LearningContentType, string> = {
   sharing: "Sharing Session",
   training: "Training",
-  certificate: "Certificate",
+  certificate: "Informasi",
 };
 
 export function isLearningContentType(

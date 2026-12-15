@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPgDb, type PgDatabase } from "@/lib/pg/client";
 import {
@@ -6,6 +6,7 @@ import {
   projectDocumentations,
   users,
 } from "@/lib/pg/schema";
+import type { ProjectDocumentationProjectStatus } from "@/lib/project-documentation/constants";
 
 // Server-only persistence for Project Documentation (PDOC).
 //
@@ -48,12 +49,18 @@ export type ProjectDocumentationRecord = {
   updatedAt: Date;
 };
 
+export type ProjectDocumentationFilters = {
+  projectYear?: number;
+  projectStatus?: ProjectDocumentationProjectStatus;
+};
+
 export type ProjectDocumentationListRow = {
   projectId: string;
   documentationId: string | null;
   projectName: string;
   projectLocation: string;
   projectYear: number;
+  projectStatus: string;
   week1Url: string | null;
   week1UpdatedById: string | null;
   week1UpdatedByName: string | null;
@@ -85,6 +92,7 @@ export type ProjectDocumentationSummaryRow = {
   projectName: string;
   projectLocation: string;
   projectYear: number;
+  projectStatus: string;
   documentationId: string | null;
   month: number | null;
   week1Url: string | null;
@@ -174,6 +182,7 @@ const listColumns = {
   projectName: masterProjects.name,
   projectLocation: masterProjects.location,
   projectYear: masterProjects.year,
+  projectStatus: masterProjects.status,
   week1Url: projectDocumentations.week1Url,
   week1UpdatedById: projectDocumentations.week1UpdatedBy,
   week1UpdatedByName: week1User.name,
@@ -239,12 +248,33 @@ function baseListQuery(
     .leftJoin(rowUpdater, eq(projectDocumentations.updatedBy, rowUpdater.id));
 }
 
+// Pure filter builder, exported so the project-year and project-status
+// conditions can be tested without a database. Filters apply directly to
+// master_projects and combine with AND.
+export function buildMasterProjectFilterConditions(
+  filters: ProjectDocumentationFilters = {},
+): SQL[] {
+  const conditions: SQL[] = [];
+  if (filters.projectYear !== undefined) {
+    conditions.push(eq(masterProjects.year, filters.projectYear));
+  }
+  if (filters.projectStatus !== undefined) {
+    conditions.push(eq(masterProjects.status, filters.projectStatus));
+  }
+  return conditions;
+}
+
 export async function listProjectDocumentations(
   year: number,
   month: number,
+  filters: ProjectDocumentationFilters = {},
   db: ProjectDocumentationDb = dbOrDefault(),
 ): Promise<ProjectDocumentationListRow[]> {
-  return baseListQuery(db, year, month).orderBy(
+  const conditions = buildMasterProjectFilterConditions(filters);
+  const query = baseListQuery(db, year, month);
+  const filtered =
+    conditions.length > 0 ? query.where(and(...conditions)) : query;
+  return filtered.orderBy(
     asc(masterProjects.name),
     asc(masterProjects.location),
     asc(masterProjects.id),
@@ -305,19 +335,34 @@ export async function listDocumentationYears(
   return rows.map((row) => row.year);
 }
 
+// Available project years come from master_projects.year, separate from the
+// documentation years above.
+export async function listProjectYears(
+  db: ProjectDocumentationDb = dbOrDefault(),
+): Promise<number[]> {
+  const rows = await db
+    .selectDistinct({ year: masterProjects.year })
+    .from(masterProjects)
+    .orderBy(desc(masterProjects.year));
+  return rows.map((row) => row.year);
+}
+
 // Summary rows are deliberately raw project-month rows. The service expands
 // them to twelve months and counts the five URL slots, keeping aggregation
 // deterministic and testable without a database.
 export async function getDocumentationSummary(
   year: number,
+  filters: ProjectDocumentationFilters = {},
   db: ProjectDocumentationDb = dbOrDefault(),
 ): Promise<ProjectDocumentationSummaryRow[]> {
-  return db
+  const conditions = buildMasterProjectFilterConditions(filters);
+  const query = db
     .select({
       projectId: masterProjects.id,
       projectName: masterProjects.name,
       projectLocation: masterProjects.location,
       projectYear: masterProjects.year,
+      projectStatus: masterProjects.status,
       documentationId: projectDocumentations.id,
       month: projectDocumentations.month,
       week1Url: projectDocumentations.week1Url,
@@ -333,13 +378,15 @@ export async function getDocumentationSummary(
         eq(projectDocumentations.projectId, masterProjects.id),
         eq(projectDocumentations.year, year),
       ),
-    )
-    .orderBy(
-      asc(masterProjects.name),
-      asc(masterProjects.location),
-      asc(masterProjects.id),
-      asc(projectDocumentations.month),
     );
+  const filtered =
+    conditions.length > 0 ? query.where(and(...conditions)) : query;
+  return filtered.orderBy(
+    asc(masterProjects.name),
+    asc(masterProjects.location),
+    asc(masterProjects.id),
+    asc(projectDocumentations.month),
+  );
 }
 
 type WeekWrite = {

@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PdocTable from "@/components/dashboard/project-documentation/PdocTable";
 import {
+  PDOC_STATUS_FILTER_OPTIONS,
+  pdocStatusLabel,
+} from "@/components/dashboard/project-documentation/pdocStatus";
+import {
   draftToUpdatePayload,
   filterPdocRows,
   pdocDraftEquals,
@@ -107,6 +111,9 @@ export default function ProjectDocumentationPage({
     () => jakartaPeriod().month,
   );
   const [availableYears, setAvailableYears] = useState<number[]>([]);
+  const [projectYearFilter, setProjectYearFilter] = useState("");
+  const [projectStatusFilter, setProjectStatusFilter] = useState("");
+  const [projectAvailableYears, setProjectAvailableYears] = useState<number[]>([]);
 
   const yearOptions = useMemo(() => {
     const years = new Set<number>([
@@ -133,8 +140,18 @@ export default function ProjectDocumentationPage({
       setLoading(true);
       setError(null);
       try {
+        const params = new URLSearchParams({
+          year: String(selectedYear),
+          month: String(selectedMonth),
+        });
+        if (projectYearFilter !== "") {
+          params.set("project_year", projectYearFilter);
+        }
+        if (projectStatusFilter !== "") {
+          params.set("project_status", projectStatusFilter);
+        }
         const response = await fetch(
-          `/api/project-documentation?year=${selectedYear}&month=${selectedMonth}`,
+          `/api/project-documentation?${params.toString()}`,
           {
             signal: controller.signal,
             cache: "no-store",
@@ -142,7 +159,11 @@ export default function ProjectDocumentationPage({
         );
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const body = (await response.json()) as {
-          data?: { rows?: PdocRowDto[]; available_years?: number[] };
+          data?: {
+            rows?: PdocRowDto[];
+            available_years?: number[];
+            project_available_years?: number[];
+          };
         };
         if (!body.data || !Array.isArray(body.data.rows)) {
           throw new Error("INVALID_RESPONSE");
@@ -153,6 +174,13 @@ export default function ProjectDocumentationPage({
           setAvailableYears(
             body.data.available_years.filter(
               (year) => Number.isInteger(year) && year >= 2000,
+            ),
+          );
+        }
+        if (Array.isArray(body.data.project_available_years)) {
+          setProjectAvailableYears(
+            body.data.project_available_years.filter((year) =>
+              Number.isInteger(year),
             ),
           );
         }
@@ -175,7 +203,7 @@ export default function ProjectDocumentationPage({
       active = false;
       controller.abort();
     };
-  }, [reloadToken, selectedYear, selectedMonth]);
+  }, [reloadToken, selectedYear, selectedMonth, projectYearFilter, projectStatusFilter]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -311,8 +339,21 @@ export default function ProjectDocumentationPage({
   }
 
   function describePdfLine(): string {
-    const base = `${filteredRows.length} project  |  Tahun ${selectedYear}  |  Bulan ${pdocMonthLabel(selectedMonth)}`;
-    return search.trim() ? `${base}  |  Pencarian: "${search.trim()}"` : base;
+    const parts = [
+      `${filteredRows.length} project`,
+      `Tahun ${selectedYear}`,
+      `Bulan ${pdocMonthLabel(selectedMonth)}`,
+    ];
+    if (projectYearFilter !== "") {
+      parts.push(`Tahun Proyek ${projectYearFilter}`);
+    }
+    if (projectStatusFilter !== "") {
+      parts.push(`Status ${pdocStatusLabel(projectStatusFilter)}`);
+    }
+    if (search.trim() !== "") {
+      parts.push(`Pencarian: "${search.trim()}"`);
+    }
+    return parts.join("  |  ");
   }
 
   async function downloadPdf(): Promise<void> {
@@ -333,10 +374,21 @@ export default function ProjectDocumentationPage({
 
   const totalRows = rows?.length ?? 0;
   const hasSearch = search.trim() !== "";
+  const hasProjectFilters =
+    projectYearFilter !== "" || projectStatusFilter !== "";
+  const hasFilters = hasSearch || hasProjectFilters;
   const emptyMessage =
     totalRows === 0
-      ? "Belum ada Master Project."
+      ? hasProjectFilters
+        ? "Tidak ada project yang cocok dengan filter."
+        : "Belum ada Master Project."
       : "Tidak ada project yang cocok dengan pencarian.";
+
+  function resetFilters(): void {
+    setSearch("");
+    setProjectYearFilter("");
+    setProjectStatusFilter("");
+  }
 
   return (
     <div className="space-y-6">
@@ -446,29 +498,74 @@ export default function ProjectDocumentationPage({
       </section>
 
       <section className="rounded-2xl border border-outline/60 bg-white p-4 shadow-sm">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="w-full max-w-md">
-            <label
-              htmlFor="pdoc-search"
-              className="mb-1.5 block text-xs font-semibold text-slate-700"
-            >
-              Cari Nama Proyek
-            </label>
-            <input
-              id="pdoc-search"
-              type="search"
-              value={search}
-              disabled={loading || editing !== null || busy}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cari nama project..."
-              className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3.5 text-xs font-semibold text-primary placeholder:text-primary/40 focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20 disabled:cursor-not-allowed disabled:bg-slate-50"
-            />
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+          <div className="grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_180px_200px]">
+            <div className="w-full">
+              <label
+                htmlFor="pdoc-search"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                Cari Nama Proyek
+              </label>
+              <input
+                id="pdoc-search"
+                type="search"
+                value={search}
+                disabled={loading || editing !== null || busy}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Cari nama project..."
+                className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3.5 text-xs font-semibold text-primary placeholder:text-primary/40 focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20 disabled:cursor-not-allowed disabled:bg-slate-50"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="pdoc-project-year"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                Tahun Proyek
+              </label>
+              <select
+                id="pdoc-project-year"
+                value={projectYearFilter}
+                disabled={editing !== null || busy}
+                onChange={(event) => setProjectYearFilter(event.target.value)}
+                className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3 text-xs font-semibold text-primary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20 disabled:cursor-not-allowed disabled:bg-slate-50"
+              >
+                <option value="">Semua tahun proyek</option>
+                {projectAvailableYears.map((year) => (
+                  <option key={year} value={String(year)}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="pdoc-project-status"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                Status Proyek
+              </label>
+              <select
+                id="pdoc-project-status"
+                value={projectStatusFilter}
+                disabled={editing !== null || busy}
+                onChange={(event) => setProjectStatusFilter(event.target.value)}
+                className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3 text-xs font-semibold text-primary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20 disabled:cursor-not-allowed disabled:bg-slate-50"
+              >
+                {PDOC_STATUS_FILTER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {hasSearch ? (
+          <div className="flex shrink-0 items-center gap-2">
+            {hasFilters ? (
               <button
                 type="button"
-                onClick={() => setSearch("")}
+                onClick={resetFilters}
                 disabled={editing !== null || busy}
                 className="h-10 rounded-lg border border-outline bg-white px-4 text-xs font-bold text-primary transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
               >

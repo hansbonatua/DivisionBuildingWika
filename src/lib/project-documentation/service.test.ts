@@ -9,6 +9,7 @@ import {
   canViewDocumentation,
   normalizeDocumentationCatatan,
   normalizeDocumentationUrl,
+  buildProjectDocumentationListDto,
   buildProjectDocumentationSummary,
   countCompletedWeeks,
   toProjectDocumentationDto,
@@ -29,6 +30,7 @@ const ROW: ProjectDocumentationListRow = {
   projectName: "Project Alpha",
   projectLocation: "Jakarta",
   projectYear: 2026,
+  projectStatus: "finish",
   week1Url: "https://example.com/week-1",
   week1UpdatedById: "uploader-1",
   week1UpdatedByName: "Uploader One",
@@ -133,6 +135,8 @@ describe("PDOC DTO", () => {
 
     assert.equal(dto.project_id, ROW.projectId);
     assert.equal(dto.project_name, "Project Alpha");
+    assert.equal(dto.project_year, 2026);
+    assert.equal(dto.project_status, "finish");
     assert.equal(dto.year, 2026);
     assert.equal(dto.month, 1);
     assert.equal(dto.documented, true);
@@ -161,8 +165,35 @@ describe("PDOC DTO", () => {
       { year: 2026, month: 2 },
     );
     assert.equal(dto.documented, false);
+    assert.equal(dto.project_status, "finish");
     assert.equal(dto.year, 2026);
     assert.equal(dto.month, 2);
+  });
+
+  it("maps the on_progress project status into the DTO", () => {
+    const dto = toProjectDocumentationDto(
+      { ...ROW, projectStatus: "on_progress" },
+      { year: 2026, month: 1 },
+    );
+    assert.equal(dto.project_status, "on_progress");
+  });
+});
+
+describe("PDOC list response", () => {
+  it("keeps available_years as documentation years and adds project_available_years", () => {
+    const result = buildProjectDocumentationListDto(
+      { year: 2026, month: 3 },
+      [ROW],
+      [2025, 2024],
+      [2027, 2026, 2024],
+    );
+
+    assert.equal(result.period.year, 2026);
+    assert.equal(result.period.month, 3);
+    assert.deepEqual(result.available_years, [2026, 2025, 2024]);
+    assert.deepEqual(result.project_available_years, [2027, 2026, 2024]);
+    assert.equal(result.rows.length, 1);
+    assert.equal(result.rows[0].project_status, "finish");
   });
 });
 
@@ -175,6 +206,7 @@ describe("PDOC summary", () => {
       projectName: "Project Alpha",
       projectLocation: "Jakarta",
       projectYear: 2026,
+      projectStatus: "finish",
       documentationId: "doc-1",
       month: 1,
       week1Url: "https://example.com/week-1",
@@ -211,6 +243,7 @@ describe("PDOC summary", () => {
     );
 
     assert.equal(summary.rows.length, 1);
+    assert.equal(summary.rows[0].project_status, "finish");
     assert.equal(summary.rows[0].months.length, 12);
     assert.deepEqual(summary.rows[0].months[0], {
       month: 1,
@@ -226,6 +259,20 @@ describe("PDOC summary", () => {
     });
     assert.equal(summary.months.length, 12);
     assert.equal(summary.available_years[0], 2026);
+    assert.deepEqual(summary.project_available_years, []);
+  });
+
+  it("returns project_available_years and project_status on summary rows", () => {
+    const summary = buildProjectDocumentationSummary(
+      [summaryRow({ projectStatus: "on_progress" })],
+      2026,
+      [2026],
+      [2027, 2026],
+    );
+
+    assert.deepEqual(summary.available_years, [2026]);
+    assert.deepEqual(summary.project_available_years, [2027, 2026]);
+    assert.equal(summary.rows[0].project_status, "on_progress");
   });
 
   it("keeps projects with no documentation as 0/5 rows", () => {

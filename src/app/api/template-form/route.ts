@@ -1,16 +1,33 @@
 import { NextResponse } from "next/server";
-import { createTemplateFormSchema } from "@/lib/template-form/schema";
+import {
+  createTemplateFormSchema,
+  templateFormListQuerySchema,
+} from "@/lib/template-form/schema";
 import {
   createTemplateForm,
   listTemplateForms,
 } from "@/lib/template-form/service";
 import { getActor, mapDomainError, parseJsonBody } from "./_helpers";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const auth = await getActor();
     if ("response" in auth) return auth.response;
-    const items = await listTemplateForms(auth.actor);
+    const rawQ = new URL(request.url).searchParams.get("q");
+    const normalizedQ = rawQ === null || rawQ.trim() === "" ? undefined : rawQ;
+    const parsed = templateFormListQuerySchema.safeParse({ q: normalizedQ });
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: {
+            message: "Validasi gagal",
+            details: parsed.error.flatten().fieldErrors,
+          },
+        },
+        { status: 400 },
+      );
+    }
+    const items = await listTemplateForms(auth.actor, parsed.data);
     return NextResponse.json({ data: items }, { status: 200 });
   } catch (error) {
     const mapped = mapDomainError(error);

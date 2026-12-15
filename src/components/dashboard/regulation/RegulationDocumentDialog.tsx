@@ -35,9 +35,16 @@ const NAMA_MAX = 200;
 const NOTE_MAX = 2000;
 
 type Phase = "idle" | "uploading" | "saving";
+type SourceType = "upload" | "link";
 
-function snapshotOf(kode: string, nama: string, note: string): string {
-  return JSON.stringify({ kode, nama, note });
+function snapshotOf(
+  kode: string,
+  nama: string,
+  note: string,
+  sourceType: SourceType,
+  linkUrl: string,
+): string {
+  return JSON.stringify({ kode, nama, note, sourceType, linkUrl });
 }
 
 export default function RegulationDocumentDialog({
@@ -60,25 +67,44 @@ export default function RegulationDocumentDialog({
   const noteId = `${formId}-note`;
   const fileId = `${formId}-file`;
 
+  const initialSourceType: SourceType =
+    record?.source_type === "link" ? "link" : "upload";
   const [kode, setKode] = useState(record?.kode ?? "");
   const [nama, setNama] = useState(record?.nama ?? "");
   const [note, setNote] = useState(record?.note ?? "");
+  const [formSourceType, setFormSourceType] =
+    useState<SourceType>(initialSourceType);
+  const [linkUrl, setLinkUrl] = useState(record?.link_url ?? "");
   const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [filePickerOpen, setFilePickerOpen] = useState(record === undefined);
+  const [filePickerOpen, setFilePickerOpen] = useState(
+    record === undefined && initialSourceType === "upload",
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [uploadPercent, setUploadPercent] = useState(0);
   const busyRef = useRef(false);
   const [initialSnapshot] = useState(() =>
-    snapshotOf(record?.kode ?? "", record?.nama ?? "", record?.note ?? ""),
+    snapshotOf(
+      record?.kode ?? "",
+      record?.nama ?? "",
+      record?.note ?? "",
+      initialSourceType,
+      record?.link_url ?? "",
+    ),
   );
 
   const editing = record !== undefined;
   const busy = phase !== "idle";
-  const dirty = pendingFile !== null || snapshotOf(kode, nama, note) !== initialSnapshot;
-  const existingFile: { name: string; size: number } | null = record
-    ? { name: record.file_name, size: record.file_size_bytes }
-    : null;
+  const dirty =
+    pendingFile !== null ||
+    snapshotOf(kode, nama, note, formSourceType, linkUrl) !== initialSnapshot;
+  const existingFile: { name: string; size: number } | null =
+    record &&
+    formSourceType === "upload" &&
+    record.file_name !== null &&
+    record.file_size_bytes !== null
+      ? { name: record.file_name, size: record.file_size_bytes }
+      : null;
 
   const requestClose = useCallback(() => {
     if (busyRef.current) return;
@@ -124,6 +150,14 @@ export default function RegulationDocumentDialog({
     setFormError(null);
   }
 
+  function handleSourceTypeChange(next: SourceType): void {
+    if (busyRef.current || next === formSourceType) return;
+    setFormSourceType(next);
+    setPendingFile(null);
+    setFilePickerOpen(next === "upload" && record === undefined);
+    setFormError(null);
+  }
+
   async function handleSubmit(
     event: React.FormEvent<HTMLFormElement>,
   ): Promise<void> {
@@ -156,7 +190,25 @@ export default function RegulationDocumentDialog({
       );
       return;
     }
-    if (!editing && !pendingFile) {
+    const trimmedLink = linkUrl.trim();
+    if (formSourceType === "link") {
+      if (trimmedLink.length === 0) {
+        setFormError("Link wajib diisi.");
+        return;
+      }
+      if (trimmedLink.length > 2000) {
+        setFormError("Link maksimal 2000 karakter.");
+        return;
+      }
+      if (!/^https?:\/\//i.test(trimmedLink)) {
+        setFormError("Link harus diawali http:// atau https://.");
+        return;
+      }
+    }
+    const needsFile =
+      formSourceType === "upload" &&
+      (!editing || record?.source_type === "link" || record?.file_name === null);
+    if (needsFile && !pendingFile) {
       setFormError("Pilih file dokumen yang akan diunggah.");
       return;
     }
@@ -165,7 +217,7 @@ export default function RegulationDocumentDialog({
     busyRef.current = true;
 
     let uploadedPathname: string | null = null;
-    if (pendingFile) {
+    if (formSourceType === "upload" && pendingFile) {
       setPhase("uploading");
       setUploadPercent(0);
       try {
@@ -193,8 +245,11 @@ export default function RegulationDocumentDialog({
         kode: trimmedKode,
         nama: trimmedNama,
         note: trimmedNote,
+        source_type: formSourceType,
       };
-      if (uploadedPathname && pendingFile) {
+      if (formSourceType === "link") {
+        payload.link_url = trimmedLink;
+      } else if (uploadedPathname && pendingFile) {
         payload.file_name = pendingFile.name;
         payload.blob_pathname = uploadedPathname;
       }
@@ -325,20 +380,67 @@ export default function RegulationDocumentDialog({
             </div>
           </div>
 
-          <RegulationFileField
-            inputId={fileId}
-            pendingFile={pendingFile}
-            existingFile={existingFile}
-            filePickerOpen={filePickerOpen}
-            disabled={busy}
-            onSelect={handleFileSelection}
-            onRemovePending={handleRemovePending}
-            onOpenPicker={() => {
-              setFilePickerOpen(true);
-              setFormError(null);
-            }}
-            onCancelPicker={() => setFilePickerOpen(false)}
-          />
+          <div>
+            <span className={labelClass}>Sumber Dokumen</span>
+            <div
+              role="group"
+              aria-label="Pilih sumber dokumen"
+              className="inline-flex rounded-lg border border-outline bg-background/60 p-1"
+            >
+              {(["upload", "link"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={formSourceType === value}
+                  onClick={() => handleSourceTypeChange(value)}
+                  className={`rounded-md px-3.5 py-1.5 text-[11px] font-bold transition-colors ${
+                    formSourceType === value
+                      ? "bg-primary text-white shadow-sm"
+                      : "text-primary/60 hover:text-primary"
+                  }`}
+                >
+                  {value === "upload" ? "File" : "Link"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {formSourceType === "link" ? (
+            <div>
+              <label htmlFor={`${formId}-link`} className={labelClass}>
+                Link URL <span className="text-red-700">*</span>
+              </label>
+              <input
+                id={`${formId}-link`}
+                type="url"
+                value={linkUrl}
+                maxLength={2000}
+                disabled={busy}
+                onChange={(event) => setLinkUrl(event.target.value)}
+                placeholder="https://..."
+                className={inputClass}
+              />
+              <p className="mt-1 text-[11px] text-primary/45">
+                Link harus diawali http:// atau https://.
+              </p>
+            </div>
+          ) : (
+            <RegulationFileField
+              inputId={fileId}
+              pendingFile={pendingFile}
+              existingFile={existingFile}
+              filePickerOpen={filePickerOpen}
+              disabled={busy}
+              onSelect={handleFileSelection}
+              onRemovePending={handleRemovePending}
+              onOpenPicker={() => {
+                setFilePickerOpen(true);
+                setFormError(null);
+              }}
+              onCancelPicker={() => setFilePickerOpen(false)}
+            />
+          )}
 
           <div>
             <label htmlFor={noteId} className={labelClass}>

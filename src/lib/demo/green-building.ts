@@ -16,6 +16,7 @@ export type CertificateItem = {
 };
 
 export const TYPE_OPTIONS = ["Greenship", "LEED", "EDGE", "Other"];
-export const LEVEL_OPTIONS = ["Platinum", "Gold", "Silver", "Certified"];
+export const LEVEL_OPTIONS = ["Platinum", "Gold", "Silver", "Certified", "Pratama", "Madya", "Utama"];
+export const DEFAULT_LEVEL_OPTION = "Platinum";
 export const STATUS_OPTIONS: CertificateItem["status"][] = ["Verified", "Pending", "Expired"];
 export const PUBLISH_OPTIONS = ["Draft", "Published", "Archived"];

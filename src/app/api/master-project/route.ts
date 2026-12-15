@@ -1,18 +1,39 @@
 import { NextResponse } from "next/server";
-import { createMasterProjectSchema } from "@/lib/master-project/schema";
+import {
+  createMasterProjectSchema,
+  listMasterProjectQuerySchema,
+} from "@/lib/master-project/schema";
 import {
   createMasterProject,
   listMasterProjects,
+  listMasterProjectYears,
 } from "@/lib/master-project/service";
-import { getActor, mapDomainError, parseJsonBody } from "./_helpers";
+import {
+  getActor,
+  mapDomainError,
+  parseJsonBody,
+  validationErrorResponse,
+} from "./_helpers";
 
 export async function GET(request: Request) {
   try {
     const auth = await getActor();
     if ("response" in auth) return auth.response;
-    const q = new URL(request.url).searchParams.get("q") ?? undefined;
-    const items = await listMasterProjects(auth.actor, q);
-    return NextResponse.json({ data: items }, { status: 200 });
+    const params = new URL(request.url).searchParams;
+    const parsed = listMasterProjectQuerySchema.safeParse({
+      q: params.get("q")?.trim() || undefined,
+      year: params.get("year") ?? undefined,
+      status: params.get("status") ?? undefined,
+    });
+    if (!parsed.success) {
+      return validationErrorResponse(parsed.error);
+    }
+    const items = await listMasterProjects(auth.actor, parsed.data);
+    const availableYears = await listMasterProjectYears(auth.actor);
+    return NextResponse.json(
+      { data: items, meta: { available_years: availableYears } },
+      { status: 200 },
+    );
   } catch (error) {
     const mapped = mapDomainError(error);
     if (mapped) return mapped;

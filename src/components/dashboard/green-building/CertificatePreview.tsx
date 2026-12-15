@@ -4,6 +4,7 @@ type CertificatePreviewProps = {
   image: string;
   projectName: string;
   certificationBody: string;
+  level?: string;
   description: string;
   year: number | string;
   score: number | string;
@@ -14,6 +15,7 @@ export default function CertificatePreview({
   image,
   projectName,
   certificationBody,
+  level,
   description,
   year,
   score,
@@ -32,6 +34,7 @@ export default function CertificatePreview({
           </div>
           <h4 className="text-lg font-bold text-primary">{projectName || "-"}</h4>
           <p className="text-xs font-semibold text-secondary">{certificationBody || "-"}</p>
+          <p className="text-[11px] text-primary/50">Level: {level || "-"}</p>
           <p className="mt-1 text-sm text-primary/70">{description || "-"}</p>
           <div className="mt-3 flex items-center justify-between border-t border-outline/20 pt-3 text-[11px]">
             <span className="text-primary/50">Score: {score || 0}/100</span>

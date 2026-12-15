@@ -14,6 +14,7 @@ import {
   listProjectPhotoPathnames,
   listMasterProjectPicOptions as listPicOptionRows,
   listMasterProjects as listMasterProjectRows,
+  listMasterProjectYears as listMasterProjectYearRows,
   updateMasterProjectRow,
   type MasterProjectMutableData,
   type MasterProjectPicOptionRow,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/master-project/repository";
 import type {
   CreateMasterProjectInput,
+  MasterProjectStatus,
   UpdateMasterProjectInput,
 } from "@/lib/master-project/schema";
 import { cleanupProjectPhotoBlobs } from "@/lib/dashboard/sasaa-service";
@@ -40,6 +42,7 @@ export type MasterProjectItem = {
   // Canonical single year. Consumers (e.g. MSL Engineering) read it from here
   // and never keep their own copy.
   year: number;
+  status: MasterProjectStatus;
   pic: { id: string; name: string };
   createdAt: string;
   updatedAt: string;
@@ -156,6 +159,8 @@ function toItem(row: MasterProjectRow): MasterProjectItem {
     name: row.name,
     location: row.location,
     year: row.year,
+    // The database CHECK constraint limits status to the two allowed values.
+    status: row.status as MasterProjectStatus,
     pic: { id: row.picUserId, name: row.picName },
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -199,11 +204,22 @@ async function assertUnique(
 
 export async function listMasterProjects(
   actor: MasterProjectActor,
-  q?: string,
+  filters: {
+    q?: string;
+    year?: number;
+    status?: MasterProjectStatus;
+  } = {},
 ): Promise<MasterProjectItem[]> {
   assertViewAccess(actor);
-  const rows = await listMasterProjectRows({ q });
+  const rows = await listMasterProjectRows(filters);
   return rows.map(toItem);
+}
+
+export async function listMasterProjectYears(
+  actor: MasterProjectActor,
+): Promise<number[]> {
+  assertViewAccess(actor);
+  return listMasterProjectYearRows();
 }
 
 export async function getMasterProject(
@@ -230,6 +246,7 @@ export async function createMasterProject(
           name: input.name,
           location: input.location,
           year: input.year,
+          status: input.status,
           picUserId: input.picUserId,
           createdBy: actor.id,
         },
@@ -272,6 +289,7 @@ export async function updateMasterProject(
   if (input.name !== undefined) patch.name = input.name;
   if (input.location !== undefined) patch.location = input.location;
   if (input.year !== undefined) patch.year = input.year;
+  if (input.status !== undefined) patch.status = input.status;
   if (input.picUserId !== undefined) patch.picUserId = input.picUserId;
 
   try {

@@ -18,6 +18,7 @@ const ROW: PdocRowDto = {
   project_name: "Gedung Alpha",
   project_location: "Jakarta",
   project_year: 2026,
+  project_status: "finish",
   weeks: [
     {
       week: 1,

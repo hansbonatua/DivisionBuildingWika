@@ -3,6 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  DEFAULT_MASTER_PROJECT_STATUS,
+  MASTER_PROJECT_STATUS_OPTIONS,
+  isMasterProjectStatus,
+  type MasterProjectStatus,
+} from "@/components/dashboard/master-project/masterProjectStatus";
 
 type MasterProjectEditorMode = "create" | "edit";
 
@@ -12,6 +18,7 @@ type MasterProjectInitial = {
   // Held as a string because it backs a number input; converted to an integer
   // only when the payload is built.
   year: string;
+  status: MasterProjectStatus;
   picUserId: string;
 };
 
@@ -20,6 +27,7 @@ type MasterProjectDetail = {
   name: string;
   location: string;
   year?: number;
+  status?: string;
   pic?: { id?: string; name?: string } | null;
 };
 
@@ -39,6 +47,7 @@ const EMPTY_INITIAL: MasterProjectInitial = {
   name: "",
   location: "",
   year: "",
+  status: DEFAULT_MASTER_PROJECT_STATUS,
   picUserId: "",
 };
 
@@ -216,6 +225,9 @@ export default function MasterProjectEditor({
             name: detail.name,
             location: detail.location,
             year: typeof detail.year === "number" ? String(detail.year) : "",
+            status: isMasterProjectStatus(detail.status)
+              ? detail.status
+              : DEFAULT_MASTER_PROJECT_STATUS,
             picUserId: detail.pic?.id ?? "",
           });
         }
@@ -337,6 +349,9 @@ function MasterProjectFields({
   const [formName, setFormName] = useState(initial.name);
   const [formLocation, setFormLocation] = useState(initial.location);
   const [formYear, setFormYear] = useState(initial.year);
+  const [formStatus, setFormStatus] = useState<MasterProjectStatus>(
+    initial.status,
+  );
   const [formPicUserId, setFormPicUserId] = useState(initial.picUserId);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -386,6 +401,10 @@ function MasterProjectFields({
       setFormError("Tahun minimal 2000.");
       return;
     }
+    if (year > 2100) {
+      setFormError("Tahun maksimal 2100.");
+      return;
+    }
     if (formPicUserId === "") {
       setFormError("Pilih PIC.");
       return;
@@ -405,6 +424,7 @@ function MasterProjectFields({
           name,
           location,
           year,
+          status: formStatus,
           picUserId: formPicUserId,
         }),
       });
@@ -492,6 +512,7 @@ function MasterProjectFields({
               required
               inputMode="numeric"
               min={2000}
+              max={2100}
               step={1}
               value={formYear}
               disabled={submitting}
@@ -502,6 +523,39 @@ function MasterProjectFields({
             <p className="mt-1.5 text-[11px] text-primary/50">
               Satu proyek hanya memiliki satu tahun. Tahun dipakai untuk
               pengelompokan project, termasuk MSL Engineering.
+            </p>
+          </div>
+
+          <div>
+            <label
+              htmlFor="masterProjectStatus"
+              className="mb-1.5 block text-xs font-semibold text-slate-700"
+            >
+              Status <span className="text-red-700">*</span>
+            </label>
+            <select
+              id="masterProjectStatus"
+              required
+              value={formStatus}
+              disabled={submitting}
+              onChange={(event) =>
+                setFormStatus(
+                  isMasterProjectStatus(event.target.value)
+                    ? event.target.value
+                    : DEFAULT_MASTER_PROJECT_STATUS,
+                )
+              }
+              className={inputClass}
+            >
+              {MASTER_PROJECT_STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1.5 text-[11px] text-primary/50">
+              Status menunjukkan apakah proyek sudah selesai atau masih
+              berjalan.
             </p>
           </div>
 

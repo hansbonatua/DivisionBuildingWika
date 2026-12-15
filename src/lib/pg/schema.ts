@@ -472,6 +472,7 @@ export const masterProjects = pgTable(
     name: text("name").notNull(),
     location: text("location").notNull(),
     year: integer("year").notNull(),
+    status: text("status").notNull().default("finish"),
     picUserId: uuid("pic_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "no action" }),
@@ -486,7 +487,14 @@ export const masterProjects = pgTable(
     index("master_projects_created_by_idx").on(table.createdBy),
     // Year is the MSL Engineering list/filter key, so it is indexed on its own.
     index("master_projects_year_idx").on(table.year),
-    check("master_projects_year_check", sql`${table.year} >= 2000`),
+    check(
+      "master_projects_year_check",
+      sql`${table.year} between 2000 and 2100`,
+    ),
+    check(
+      "master_projects_status_check",
+      sql`${table.status} in ('finish','on_progress')`,
+    ),
     uniqueIndex("master_projects_name_location_ci_unique").on(
       sql`lower(btrim(${table.name}))`,
       sql`lower(btrim(${table.location}))`,
@@ -1056,10 +1064,12 @@ export const regulationDocument = pgTable(
     kode: text("kode").notNull(),
     nama: text("nama").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
-    filePathname: text("file_pathname").notNull(),
-    fileName: text("file_name").notNull(),
-    fileMimeType: text("file_mime_type").notNull(),
-    fileSizeBytes: bigint("file_size_bytes", { mode: "number" }).notNull(),
+    filePathname: text("file_pathname"),
+    fileName: text("file_name"),
+    fileMimeType: text("file_mime_type"),
+    fileSizeBytes: bigint("file_size_bytes", { mode: "number" }),
+    sourceType: text("source_type"),
+    linkUrl: text("link_url"),
     note: text("note"),
     createdBy: uuid("created_by")
       .notNull()
@@ -1109,6 +1119,18 @@ export const regulationDocument = pgTable(
     check(
       "regulation_document_note_check",
       sql`${table.note} is null or length(${table.note}) <= 2000`,
+    ),
+    check(
+      "regulation_document_source_type_check",
+      sql`${table.sourceType} is null or ${table.sourceType} in ('upload', 'link')`,
+    ),
+    check(
+      "regulation_document_link_url_check",
+      sql`${table.linkUrl} is null or (length(btrim(${table.linkUrl})) between 1 and 2000 and ${table.linkUrl} ~* '^https?://')`,
+    ),
+    check(
+      "regulation_document_source_integrity_check",
+      sql`((${table.sourceType} is null or ${table.sourceType} = 'upload') and ${table.filePathname} is not null and ${table.fileName} is not null and ${table.fileMimeType} is not null and ${table.fileSizeBytes} is not null and ${table.linkUrl} is null) or (${table.sourceType} = 'link' and ${table.linkUrl} is not null and ${table.filePathname} is null and ${table.fileName} is null and ${table.fileMimeType} is null and ${table.fileSizeBytes} is null)`,
     ),
   ],
 );
@@ -2112,3 +2134,55 @@ export const projectArchives = pgTable(
 
 export type PgProjectArchive = typeof projectArchives.$inferSelect;
 export type NewPgProjectArchive = typeof projectArchives.$inferInsert;
+
+// Project Gallery: a flat catalogue of project names with an https link.
+//
+// Same conventions as projectArchives: UUID primary key, timestamptz audit
+// columns, `created_by` NOT NULL + NO ACTION and `updated_by` nullable +
+// SET NULL. The name is unique case- and whitespace-insensitively; the link
+// must start with https:// at the DATABASE level.
+export const projectGallery = pgTable(
+  "project_gallery",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    link: text("link").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "no action" }),
+    updatedBy: uuid("updated_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("project_gallery_name_unique").on(
+      sql`lower(btrim(${table.name}))`,
+    ),
+    index("project_gallery_created_at_idx").on(
+      table.createdAt,
+      table.id,
+    ),
+    index("project_gallery_created_by_idx").on(table.createdBy),
+    check(
+      "project_gallery_name_check",
+      sql`length(btrim(${table.name})) between 1 and 200`,
+    ),
+    check(
+      "project_gallery_link_check",
+      sql`length(btrim(${table.link})) between 1 and 2000`,
+    ),
+    check(
+      "project_gallery_link_scheme_check",
+      sql`${table.link} ~* '^https://'`,
+    ),
+  ],
+);
+
+export type PgProjectGallery = typeof projectGallery.$inferSelect;
+export type NewPgProjectGallery = typeof projectGallery.$inferInsert;

@@ -1,0 +1,9 @@
+ALTER TABLE "regulation_document" ALTER COLUMN "file_pathname" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "regulation_document" ALTER COLUMN "file_name" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "regulation_document" ALTER COLUMN "file_mime_type" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "regulation_document" ALTER COLUMN "file_size_bytes" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "regulation_document" ADD COLUMN "source_type" text;--> statement-breakpoint
+ALTER TABLE "regulation_document" ADD COLUMN "link_url" text;--> statement-breakpoint
+ALTER TABLE "regulation_document" ADD CONSTRAINT "regulation_document_source_type_check" CHECK ("regulation_document"."source_type" is null or "regulation_document"."source_type" in ('upload', 'link'));--> statement-breakpoint
+ALTER TABLE "regulation_document" ADD CONSTRAINT "regulation_document_link_url_check" CHECK ("regulation_document"."link_url" is null or (length(btrim("regulation_document"."link_url")) between 1 and 2000 and "regulation_document"."link_url" ~* '^https?://'));--> statement-breakpoint
+ALTER TABLE "regulation_document" ADD CONSTRAINT "regulation_document_source_integrity_check" CHECK ((("regulation_document"."source_type" is null or "regulation_document"."source_type" = 'upload') and "regulation_document"."file_pathname" is not null and "regulation_document"."file_name" is not null and "regulation_document"."file_mime_type" is not null and "regulation_document"."file_size_bytes" is not null and "regulation_document"."link_url" is null) or ("regulation_document"."source_type" = 'link' and "regulation_document"."link_url" is not null and "regulation_document"."file_pathname" is null and "regulation_document"."file_name" is null and "regulation_document"."file_mime_type" is null and "regulation_document"."file_size_bytes" is null));

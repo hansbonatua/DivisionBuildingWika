@@ -54,6 +54,86 @@ describe("regulation input contracts", () => {
     );
   });
 
+  it("accepts a link document with an http(s) URL", () => {
+    const parsed = createDocumentSchema.parse({
+      kode: "pw.01.02",
+      nama: "Regulasi Online",
+      note: null,
+      source_type: "link",
+      link_url: "https://example.com/regulasi",
+    });
+    assert.equal(parsed.source_type, "link");
+    assert.equal(parsed.link_url, "https://example.com/regulasi");
+  });
+
+  it("rejects a link document without link_url or with a non-http URL", () => {
+    assert.equal(
+      createDocumentSchema.safeParse({
+        kode: "PW.01",
+        nama: "Tanpa Link",
+        note: null,
+        source_type: "link",
+      }).success,
+      false,
+    );
+    assert.equal(
+      createDocumentSchema.safeParse({
+        kode: "PW.01",
+        nama: "Link Salah",
+        note: null,
+        source_type: "link",
+        link_url: "ftp://example.com/file",
+      }).success,
+      false,
+    );
+  });
+
+  it("rejects a link document that also sends file fields", () => {
+    assert.equal(
+      createDocumentSchema.safeParse({
+        kode: "PW.01",
+        nama: "Campur",
+        note: null,
+        source_type: "link",
+        link_url: "https://example.com/file",
+        file_name: "panduan.pdf",
+        blob_pathname:
+          "regulation/00000000-0000-4000-8000-000000000000/panduan.pdf",
+      }).success,
+      false,
+    );
+  });
+
+  it("requires a link_url when switching update to link", () => {
+    assert.equal(
+      updateDocumentSchema.safeParse({ source_type: "link" }).success,
+      false,
+    );
+    assert.equal(
+      updateDocumentSchema.safeParse({
+        source_type: "link",
+        link_url: "https://example.com/regulasi",
+      }).success,
+      true,
+    );
+  });
+
+  it("rejects link_url in an upload update and without source_type", () => {
+    assert.equal(
+      updateDocumentSchema.safeParse({
+        source_type: "upload",
+        link_url: "https://example.com/regulasi",
+      }).success,
+      false,
+    );
+    assert.equal(
+      updateDocumentSchema.safeParse({
+        link_url: "https://example.com/regulasi",
+      }).success,
+      false,
+    );
+  });
+
   it("requires a complete reorder list with a known parent shape", () => {
     assert.equal(
       reorderSchema.safeParse({

@@ -3,6 +3,10 @@
 import { Fragment } from "react";
 import { PDOC_WEEKS } from "@/lib/project-documentation/constants";
 import {
+  pdocStatusBadgeClass,
+  pdocStatusLabel,
+} from "@/components/dashboard/project-documentation/pdocStatus";
+import {
   formatPdocMetadata,
   type PdocEditingState,
   type PdocRowDto,
@@ -34,8 +38,15 @@ function ProjectName({ row }: { row: PdocRowDto }) {
   return (
     <th scope="row" className={`${bodyCell} min-w-52 text-left`}>
       <span className="block font-bold text-primary">{row.project_name}</span>
-      <span className="mt-0.5 block text-[10px] font-medium text-primary/50">
-        {row.project_location} · {row.project_year}
+      <span className="mt-1 flex flex-wrap items-center gap-1.5">
+        <span
+          className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${pdocStatusBadgeClass(row.project_status)}`}
+        >
+          {pdocStatusLabel(row.project_status)}
+        </span>
+        <span className="text-[10px] font-medium text-primary/50">
+          {row.project_location} · {row.project_year}
+        </span>
       </span>
     </th>
   );

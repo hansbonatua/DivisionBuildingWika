@@ -7,12 +7,18 @@ import {
   canDeleteMasterProject,
   canEditMasterProject,
 } from "@/lib/master-project/access";
+import {
+  MASTER_PROJECT_STATUS_OPTIONS,
+  statusBadgeClass,
+  statusLabel,
+} from "@/components/dashboard/master-project/masterProjectStatus";
 
 type MasterProjectApiItem = {
   id: string;
   name: string;
   location: string;
   year?: number;
+  status?: string;
   pic?: { id?: string; name?: string } | null;
 };
 
@@ -29,6 +35,15 @@ const skeletonRows = ["first", "second", "third", "fourth"];
 
 function displayText(value: string | null | undefined): string {
   return typeof value === "string" && value.trim() !== "" ? value : EMPTY_VALUE;
+}
+
+function listEndpoint(query: string, year: string, status: string): string {
+  const params = new URLSearchParams();
+  if (query !== "") params.set("q", query);
+  if (year !== "") params.set("year", year);
+  if (status !== "") params.set("status", status);
+  const search = params.toString();
+  return search === "" ? "/api/master-project" : `/api/master-project?${search}`;
 }
 
 function TableSkeleton() {
@@ -49,6 +64,9 @@ function TableSkeleton() {
             <div className="h-3 w-12 animate-pulse rounded bg-slate-100" />
           </td>
           <td className="px-4 py-4">
+            <div className="h-5 w-24 animate-pulse rounded-full bg-slate-100" />
+          </td>
+          <td className="px-4 py-4">
             <div className="h-3 w-32 animate-pulse rounded bg-slate-100" />
           </td>
           <td className="px-4 py-4">
@@ -66,8 +84,11 @@ export default function MasterProjectTable({
   currentUserRole: string;
 }) {
   const [rows, setRows] = useState<MasterProjectApiItem[]>([]);
+  const [availableYears, setAvailableYears] = useState<number[]>([]);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [year, setYear] = useState("");
+  const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,18 +123,17 @@ export default function MasterProjectTable({
       }
       setError(null);
       try {
-        const endpoint =
-          query === ""
-            ? "/api/master-project"
-            : `/api/master-project?q=${encodeURIComponent(query)}`;
-        const response = await fetch(endpoint, {
+        const response = await fetch(listEndpoint(query, year, status), {
           signal: controller.signal,
           cache: "no-store",
         });
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
-        const body = (await response.json()) as { data?: unknown };
+        const body = (await response.json()) as {
+          data?: unknown;
+          meta?: { available_years?: unknown };
+        };
         if (!Array.isArray(body.data)) {
           throw new Error("INVALID_RESPONSE");
         }
@@ -121,6 +141,14 @@ export default function MasterProjectTable({
           return;
         }
         setRows(body.data as MasterProjectApiItem[]);
+        if (Array.isArray(body.meta?.available_years)) {
+          setAvailableYears(
+            body.meta.available_years.filter(
+              (item): item is number =>
+                typeof item === "number" && Number.isInteger(item),
+            ),
+          );
+        }
         hasLoadedRef.current = true;
       } catch {
         if (!active || controller.signal.aborted || requestId !== requestIdRef.current) {
@@ -141,7 +169,7 @@ export default function MasterProjectTable({
       active = false;
       controller.abort();
     };
-  }, [query, reloadToken]);
+  }, [query, year, status, reloadToken]);
 
   async function handleDelete(item: MasterProjectApiItem): Promise<void> {
     if (deletingId !== null || !canDelete) {
@@ -171,11 +199,19 @@ export default function MasterProjectTable({
     }
   }
 
+  const hasFilters = query !== "" || year !== "" || status !== "";
+
+  function resetFilters(): void {
+    setSearch("");
+    setQuery("");
+    setYear("");
+    setStatus("");
+  }
+
   const showInitialSkeleton = loading && rows.length === 0;
-  const emptyMessage =
-    query === ""
-      ? "Belum ada Master Project."
-      : "Tidak ada proyek yang cocok dengan pencarian.";
+  const emptyMessage = hasFilters
+    ? "Tidak ada proyek yang cocok dengan filter."
+    : "Belum ada Master Project.";
 
   return (
     <div className="space-y-6">
@@ -221,30 +257,95 @@ export default function MasterProjectTable({
 
       <section className="rounded-lg border border-outline bg-surface shadow-sm">
         <div className="border-b border-outline p-4">
-          <div className="relative">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cari nama atau lokasi proyek..."
-              aria-label="Cari Master Project"
-              className="h-10 w-full rounded-lg border border-outline/60 bg-white pl-9 pr-3.5 text-xs font-semibold text-primary placeholder:text-primary/40 focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
-            />
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+            <div className="min-w-0 flex-1">
+              <label
+                htmlFor="masterProjectSearch"
+                className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-primary/50"
+              >
+                Cari Nama
+              </label>
+              <div className="relative">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  id="masterProjectSearch"
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Cari nama atau lokasi proyek..."
+                  aria-label="Cari Master Project"
+                  className="h-10 w-full rounded-lg border border-outline/60 bg-white pl-9 pr-3.5 text-xs font-semibold text-primary placeholder:text-primary/40 focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
+                />
+              </div>
+            </div>
+
+            <div className="w-full lg:w-44">
+              <label
+                htmlFor="masterProjectYearFilter"
+                className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-primary/50"
+              >
+                Tahun
+              </label>
+              <select
+                id="masterProjectYearFilter"
+                value={year}
+                onChange={(event) => setYear(event.target.value)}
+                className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3 text-xs font-semibold text-primary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
+              >
+                <option value="">Semua tahun</option>
+                {availableYears.map((item) => (
+                  <option key={item} value={String(item)}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="w-full lg:w-44">
+              <label
+                htmlFor="masterProjectStatusFilter"
+                className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-primary/50"
+              >
+                Status
+              </label>
+              <select
+                id="masterProjectStatusFilter"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+                className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3 text-xs font-semibold text-primary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
+              >
+                <option value="">Semua status</option>
+                {MASTER_PROJECT_STATUS_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {hasFilters ? (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="h-10 shrink-0 rounded-lg border border-outline bg-white px-4 text-xs font-bold text-primary transition-colors hover:bg-background"
+              >
+                Reset
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -295,7 +396,7 @@ export default function MasterProjectTable({
                   Daftar Master Project
                 </h2>
                 <p className="mt-0.5 text-xs text-primary/50">
-                  Nama, lokasi, tahun, dan PIC untuk setiap project.
+                  Nama, lokasi, tahun, status, dan PIC untuk setiap project.
                 </p>
               </div>
               <div className="flex items-center gap-3 text-xs font-semibold text-primary/60">
@@ -307,7 +408,7 @@ export default function MasterProjectTable({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] border-collapse text-xs">
+              <table className="w-full min-w-[960px] border-collapse text-xs">
                 <thead>
                   <tr>
                     <th scope="col" className={`${headerCell} w-16`}>
@@ -321,6 +422,9 @@ export default function MasterProjectTable({
                     </th>
                     <th scope="col" className={`${headerCell} w-20`}>
                       Tahun
+                    </th>
+                    <th scope="col" className={`${headerCell} w-32`}>
+                      Status
                     </th>
                     <th scope="col" className={headerCell}>
                       PIC
@@ -336,7 +440,7 @@ export default function MasterProjectTable({
                   ) : rows.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={7}
                         className="px-4 py-10 text-center text-xs font-medium text-primary/60"
                       >
                         <p className="text-sm font-medium text-primary/70">
@@ -347,6 +451,7 @@ export default function MasterProjectTable({
                   ) : (
                     rows.map((item, index) => {
                       const hasActions = canEdit || canDelete;
+                      const itemStatus = item.status ?? "finish";
                       return (
                         <tr
                           key={item.id}
@@ -367,6 +472,11 @@ export default function MasterProjectTable({
                             {typeof item.year === "number"
                               ? item.year
                               : EMPTY_VALUE}
+                          </td>
+                          <td className={`${bodyCell} whitespace-nowrap`}>
+                            <span className={statusBadgeClass(itemStatus)}>
+                              {statusLabel(itemStatus)}
+                            </span>
                           </td>
                           <td className={`${bodyCell} min-w-40`}>
                             {displayText(item.pic?.name)}

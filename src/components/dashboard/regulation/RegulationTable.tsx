@@ -7,6 +7,7 @@ import type {
 } from "@/lib/regulation/service";
 import {
   formatRegulationFileSize,
+  isLinkDocument,
   regulationFileTypeLabel,
 } from "@/components/dashboard/regulation/regulation-ui";
 import DocumentPreviewDialog from "@/components/preview/DocumentPreviewDialog";
@@ -86,16 +87,38 @@ function NoteCell({ note }: { note: string | null }) {
 }
 
 function FileCell({ document }: { document: RegulationDocumentDto }) {
+  if (isLinkDocument(document)) {
+    const linkUrl = document.link_url ?? "";
+    return (
+      <div className="min-w-[170px]">
+        <div className="flex items-center gap-1.5">
+          <span className="inline-flex shrink-0 items-center rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-secondary">
+            LINK
+          </span>
+          <a
+            href={linkUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={linkUrl}
+            className="min-w-0 break-all text-[11px] font-semibold text-secondary underline decoration-secondary/30 underline-offset-2 hover:decoration-secondary"
+          >
+            {linkUrl || EMPTY_VALUE}
+          </a>
+        </div>
+      </div>
+    );
+  }
+  const fileName = document.file_name ?? "";
   return (
     <div className="min-w-[170px]">
       <div className="flex items-center gap-1.5">
-        <FileBadge fileName={document.file_name} />
+        <FileBadge fileName={fileName} />
         <a
           href={`/api/regulation/document/${document.id}/file`}
-          title={`Unduh ${document.file_name}`}
+          title={`Unduh ${fileName}`}
           className="min-w-0 break-all text-[11px] font-semibold text-secondary underline decoration-secondary/30 underline-offset-2 hover:decoration-secondary"
         >
-          {document.file_name}
+          {fileName}
         </a>
       </div>
       <p className="mt-0.5 text-[10px] font-medium text-primary/45">
@@ -336,23 +359,37 @@ export default function RegulationTable({
                       </td>
                       <td className={`${actionBodyCell} text-right`}>
                         <div className={actionCell}>
-                          <button
-                            type="button"
-                            onClick={() => setPreviewDocument(document)}
-                            aria-label={`Preview ${document.nama}`}
-                            title={`Preview ${document.file_name}`}
-                            className={iconButton}
-                          >
-                            <EyeIcon />
-                          </button>
-                          <a
-                            href={`/api/regulation/document/${document.id}/file`}
-                            aria-label={`Unduh ${document.nama}`}
-                            title={`Unduh ${document.file_name}`}
-                            className={iconButton}
-                          >
-                            <DownloadIcon />
-                          </a>
+                          {isLinkDocument(document) ? (
+                            <a
+                              href={document.link_url ?? "#"}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Buka link ${document.nama}`}
+                              className={actionButton}
+                            >
+                              Buka link ↗
+                            </a>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setPreviewDocument(document)}
+                                aria-label={`Preview ${document.nama}`}
+                                title={`Preview ${document.file_name ?? ""}`}
+                                className={iconButton}
+                              >
+                                <EyeIcon />
+                              </button>
+                              <a
+                                href={`/api/regulation/document/${document.id}/file`}
+                                aria-label={`Unduh ${document.nama}`}
+                                title={`Unduh ${document.file_name ?? ""}`}
+                                className={iconButton}
+                              >
+                                <DownloadIcon />
+                              </a>
+                            </>
+                          )}
                           {canManage ? (
                             <>
                               <button
