@@ -5,6 +5,61 @@ Dokumentasi audit repository ada di `docs/audit/`; dokumen ini mencatat **peruba
 
 ---
 
+## DL-2026-12-15-01 — Modul Core Enterprise Project Archive (Archive + Control Archive)
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-PROJECT-ARCHIVE` |
+| Tanggal | 15 Desember 2026 |
+| Status | **IMPLEMENTED BUT NOT FULLY VERIFIED** — Sub-fase 1 (backend) + Sub-fase 2 (UI + sidebar) selesai; `tsc`, ESLint, `npm test`, `npm run build`, dan `git diff --check` PASS; visual + CRUD runtime Vercel belum dicek Owner (masuk TD-03); migration `0033_project_archives` belum APPLIED |
+| Commit | **belum di-commit** (instruksi: no commit/push); HEAD `9b3f9e4` |
+| Branch | `main` |
+| Migration | `0033_project_archives` — file SQL + snapshot + journal ada; **BELUM APPLIED**; journal 34 entry |
+| Koreksi dokumentasi | `TECHNICAL_HELP_MANAGE` di `FEATURE_REGISTER.md` dan `CURRENT_PROJECT_STATE.md` §2.4 disinkronkan ke kode aktual: **Admin-only** via super-application rule, bukan Admin + Head Office |
+
+### Konteks
+
+Modul standalone baru di Core Enterprise, meniru pola UI Building Learning Center (Training): input `name` + `year` + `drive_url` Google Drive. Dua submenu: **Archive** (read-only untuk semua role) dan **Control Archive** (CRUD Admin & Head Office). Tidak menyentuh modul BLC, MSL Engineering, atau Struktur Organisasi. Tidak ada dependency npm baru.
+
+### Sub-fase 1 — Backend & Database
+
+- **Schema/migration:** `src/lib/pg/schema.ts` ditambah tabel `project_archives` setelah `technical_help_links` (UUID PK, `name`, `year`, `drive_url`, audit `created_by`/`updated_by` ke `users.id`, timestamptz) dengan unique index `(year, lower(btrim(name)))`, index tahun/created_by, dan 4 CHECK (nama 1–200, tahun 2000–2100, URL 1–2000, regex `^https://(drive\.google\.com|docs\.google\.com)/`). Migration `drizzle/0033_project_archives.sql` + `drizzle/meta/0033_snapshot.json` dibuat via `drizzle-kit generate --name project_archives` (tanpa migrate/push); `drizzle/meta/_journal.json` bertambah entry idx 33.
+- **RBAC:** `PROJECT_ARCHIVE_VIEW` (Head Office, Project, Management; Admin via super-application) dan `PROJECT_ARCHIVE_MANAGE` (Head Office; Admin via super-application) di `src/lib/auth/permissions.ts`.
+- **Backend:** `src/lib/project-archive/{constants,drive,access,schema,repository,service}.ts`; `src/app/api/project-archives/_helpers.ts`, `route.ts` (GET/POST), `[id]/route.ts` (PATCH/DELETE). Service mengecek duplikat (tahun, nama) → 409 dan menurunkan `thumbnail_url` dari ID file Drive atau `null`.
+- **Test baru:** `src/lib/project-archive/drive.test.ts`, `schema.test.ts`, `access.test.ts`.
+- **Verifikasi:** `npx tsc --noEmit` exit 0; `npx eslint` file baru/berubah exit 0; `npm test` **372/372 PASS** (79 suite, 53 file); `git diff --check` exit 0.
+
+### Sub-fase 2 — UI & Sidebar
+
+- **Sidebar:** `src/components/dashboard/DashboardSidebar.tsx` — akordeon Project Archive di Core Enterprise setelah BLC, sebelum Master Project; `projectArchiveMenu` (Archive, Control Archive), `isProjectArchivePath`, field `showProjectArchive`/`showProjectArchiveManage` di `SidebarVisibility`, state `projectArchiveOpen`; item Control Archive difilter oleh `showProjectArchiveManage`.
+- **Halaman:** `src/app/dashboard/project-archive/{layout,page}.tsx`, `archive/page.tsx` (guard `PROJECT_ARCHIVE_VIEW`), `control/page.tsx` (guard `PROJECT_ARCHIVE_MANAGE`).
+- **Komponen:** `src/components/dashboard/project-archive/{types,api-error,ProjectArchiveDialogShell,ProjectArchiveCard,ProjectArchiveGrid,ProjectArchiveFormDialog,ProjectArchiveDeleteDialog,ProjectArchiveAdminPage}.tsx`.
+- **Test baru:** `src/components/dashboard/projectArchiveSidebar.test.ts` (5 test navigasi/visibility).
+- **Verifikasi:** `npx tsc --noEmit` exit 0; `npx eslint` file baru/berubah exit 0; `npm test` **377/377 PASS** (79 suite, 54 file); `npm run build` exit 0 (route `/dashboard/project-archive`, `/archive`, `/control` terbentuk); `git diff --check` exit 0.
+
+### Keputusan teknis
+
+- Fallback thumbnail tanpa `thumbnail_url`: `/asset/wibex-icon.png` dengan `object-contain` di latar netral.
+- Modal Edit memakai data baris dari list karena endpoint `GET /api/project-archives/[id]` belum ada (backend Sub-fase 1 hanya menyediakan PATCH/DELETE); tidak membuat endpoint baru.
+- Pencarian di grid Archive memakai debounce 300 ms; pencarian di Control Archive memakai submit form manual; filter tahun langsung memuat ulang di keduanya.
+- Tombol CRUD di Control Archive digate prop `canManage` dari server page (guard tetap redirect untuk non-manager).
+- Pagination memakai `page_size` 24 dari meta API; item respons divalidasi sebelum masuk state React.
+
+### File impacted (pass Sub-fase 1 + 2)
+
+- Database: `src/lib/pg/schema.ts`, `src/lib/auth/permissions.ts`, `drizzle/0033_project_archives.sql`, `drizzle/meta/0033_snapshot.json`, `drizzle/meta/_journal.json`.
+- Backend: `src/lib/project-archive/**`, `src/app/api/project-archives/**`.
+- Frontend: `src/app/dashboard/project-archive/**`, `src/components/dashboard/project-archive/**`, `src/components/dashboard/DashboardSidebar.tsx`, `src/components/dashboard/projectArchiveSidebar.test.ts`.
+- Pass dokumentasi ini hanya mengubah `docs/development/{CURRENT_PROJECT_STATE,DEVELOPMENT_MASTER_LOG,FEATURE_REGISTER}.md`.
+
+### Pending / risiko
+
+- Migration `0033_project_archives` belum APPLIED ke database (tidak ada akses DB; tidak menjalankan migrate/push/seed).
+- Verifikasi visual dan runtime Vercel 4 role — Management/Project read-only, Admin/Head Office CRUD — belum dijalankan Owner; masuk TD-03. Status tetap 🟡 sampai verifikasi Owner.
+- Perubahan Sub-fase 1 + 2 belum di-commit dan belum di-push.
+
+---
+
 ## DL-2026-12-11-01 — Wibex Help Assistant & Hide Toggle
 
 | Field | Nilai |

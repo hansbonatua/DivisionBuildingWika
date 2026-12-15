@@ -2050,3 +2050,65 @@ export const technicalHelpLinks = pgTable(
 
 export type PgTechnicalHelpLink = typeof technicalHelpLinks.$inferSelect;
 export type NewPgTechnicalHelpLink = typeof technicalHelpLinks.$inferInsert;
+
+// Project Archive: a year-scoped catalogue of Google Drive folders/files.
+//
+// Same conventions as technical_help_links: UUID primary key, timestamptz
+// audit columns, `created_by` NOT NULL + NO ACTION and `updated_by` nullable +
+// SET NULL. The Drive URL is restricted at the DATABASE level to the two Google
+// Drive hosts over https, so a javascript:/other-origin value cannot be stored.
+export const projectArchives = pgTable(
+  "project_archives",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    year: integer("year").notNull(),
+    driveUrl: text("drive_url").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "no action" }),
+    updatedBy: uuid("updated_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    // The same archive name cannot repeat within one year. Case- and
+    // whitespace-insensitive, like technical_help_links and master_projects.
+    uniqueIndex("project_archives_year_name_unique").on(
+      table.year,
+      sql`lower(btrim(${table.name}))`,
+    ),
+    // Listing order: newest year first, then newest entry, then id.
+    index("project_archives_year_idx").on(
+      table.year,
+      table.createdAt,
+      table.id,
+    ),
+    index("project_archives_created_by_idx").on(table.createdBy),
+    check(
+      "project_archives_name_check",
+      sql`length(btrim(${table.name})) between 1 and 200`,
+    ),
+    check(
+      "project_archives_year_check",
+      sql`${table.year} between 2000 and 2100`,
+    ),
+    check(
+      "project_archives_drive_url_check",
+      sql`length(btrim(${table.driveUrl})) between 1 and 2000`,
+    ),
+    check(
+      "project_archives_drive_url_scheme_check",
+      sql`${table.driveUrl} ~* '^https://(drive\\.google\\.com|docs\\.google\\.com)/'`,
+    ),
+  ],
+);
+
+export type PgProjectArchive = typeof projectArchives.$inferSelect;
+export type NewPgProjectArchive = typeof projectArchives.$inferInsert;

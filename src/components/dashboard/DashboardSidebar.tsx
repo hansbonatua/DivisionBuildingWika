@@ -16,6 +16,10 @@ import { canValidateBerkas, canViewBerkas } from "@/lib/berkas/access";
 import { canManageCms } from "@/lib/cms/access";
 import { canViewKnowledgeManagement } from "@/lib/knowledge-management/access";
 import { canManageLearning, canViewLearning } from "@/lib/learning/access";
+import {
+  canManageProjectArchive,
+  canViewProjectArchive,
+} from "@/lib/project-archive/access";
 import { canViewMasterProject } from "@/lib/master-project/access";
 import { canViewMetodeKerja } from "@/lib/metode-kerja-standar/access";
 import { DISIPLIN_LIST } from "@/lib/metode-kerja-standar/constants";
@@ -680,6 +684,36 @@ export const learningMenu: SidebarItem[] = [
   },
 ];
 
+const PROJECT_ARCHIVE_ROOT = "/dashboard/project-archive";
+
+export function isProjectArchivePath(pathname: string): boolean {
+  return (
+    pathname === PROJECT_ARCHIVE_ROOT ||
+    pathname.startsWith(`${PROJECT_ARCHIVE_ROOT}/`)
+  );
+}
+
+export const projectArchiveMenu: SidebarItem[] = [
+  {
+    label: "Archive",
+    href: `${PROJECT_ARCHIVE_ROOT}/archive`,
+    icon: (
+      <span aria-hidden="true" className="text-sm leading-none">
+        🗄️
+      </span>
+    ),
+  },
+  {
+    label: "Control Archive",
+    href: `${PROJECT_ARCHIVE_ROOT}/control`,
+    icon: (
+      <span aria-hidden="true" className="text-sm leading-none">
+        ⚙️
+      </span>
+    ),
+  },
+];
+
 export type SidebarVisibility = {
   showProgramKerja: boolean;
   showKnowledgeManagement: boolean;
@@ -695,6 +729,8 @@ export type SidebarVisibility = {
   showEngineeringDatabase: boolean;
   showGreenBuildingEsg: boolean;
   showLearning: boolean;
+  showProjectArchive: boolean;
+  showProjectArchiveManage: boolean;
   showMsl: boolean;
   showOrganizationStructure: boolean;
   showCms: boolean;
@@ -733,6 +769,8 @@ export function getSidebarVisibility(
   const showEngineeringDatabase = canViewEngineeringDatabase(role);
   const showGreenBuildingEsg = canViewGreenBuildingEsg(role);
   const showLearning = canViewLearning(role);
+  const showProjectArchive = canViewProjectArchive(role);
+  const showProjectArchiveManage = canManageProjectArchive(role);
   const showMsl = canViewMsl({ role, mslAccess: mslAccess === true });
   const showOrganizationStructure = canViewOrganizationStructure(role);
   // Landing Page Manager and User Directory are Admin-only, resolved through the
@@ -756,6 +794,8 @@ export function getSidebarVisibility(
     showEngineeringDatabase,
     showGreenBuildingEsg,
     showLearning,
+    showProjectArchive,
+    showProjectArchiveManage,
     showMsl,
     showOrganizationStructure,
     showCms,
@@ -776,6 +816,7 @@ export function getSidebarVisibility(
       showEngineeringDatabase ||
       showGreenBuildingEsg ||
       showLearning ||
+      showProjectArchive ||
       showMsl,
   };
 }
@@ -793,6 +834,7 @@ export type SidebarAccordionState = {
   engineeringDatabaseOpen: boolean;
   greenBuildingEsgOpen: boolean;
   learningOpen: boolean;
+  projectArchiveOpen: boolean;
 };
 
 // Initial accordion state: every accordion starts collapsed unless its own
@@ -826,6 +868,7 @@ export function getInitialSidebarAccordionState(
     engineeringDatabaseOpen: pathname.startsWith("/dashboard/engineering-database"),
     greenBuildingEsgOpen: isGreenBuildingEsgPath(pathname),
     learningOpen: isLearningPath(pathname),
+    projectArchiveOpen: isProjectArchivePath(pathname),
   };
 }
 
@@ -854,6 +897,8 @@ export default function DashboardSidebar({
     showEngineeringDatabase,
     showGreenBuildingEsg,
     showLearning,
+    showProjectArchive,
+    showProjectArchiveManage,
     showMsl,
     showOrganizationStructure,
     showCms,
@@ -882,6 +927,7 @@ export default function DashboardSidebar({
   );
   const isGreenBuildingEsgRoute = isGreenBuildingEsgPath(pathname);
   const isLearningRoute = isLearningPath(pathname);
+  const isProjectArchiveRoute = isProjectArchivePath(pathname);
   const initialAccordions = getInitialSidebarAccordionState(pathname);
   const [landingOpen, setLandingOpen] = useState(initialAccordions.landingOpen);
   const [programKerjaOpen, setProgramKerjaOpen] = useState(
@@ -912,6 +958,9 @@ export default function DashboardSidebar({
   );
   const [learningOpen, setLearningOpen] = useState(
     initialAccordions.learningOpen,
+  );
+  const [projectArchiveOpen, setProjectArchiveOpen] = useState(
+    initialAccordions.projectArchiveOpen,
   );
   const [previousPathname, setPreviousPathname] = useState(pathname);
 
@@ -991,6 +1040,9 @@ export default function DashboardSidebar({
     }
     if (isLearningRoute) {
       setLearningOpen(true);
+    }
+    if (isProjectArchiveRoute) {
+      setProjectArchiveOpen(true);
     }
   }
 
@@ -1336,6 +1388,60 @@ export default function DashboardSidebar({
                             (item) =>
                               item.href !== `${LEARNING_ROOT}/admin` ||
                               showLearningAdmin,
+                          )
+                          .map((item) => renderItem(item))}
+                      </nav>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              {showProjectArchive ? (
+                <div className="mt-1">
+                  <div className="px-1">
+                    <button
+                      type="button"
+                      aria-expanded={projectArchiveOpen}
+                      aria-controls="project-archive-menu"
+                      onClick={() => setProjectArchiveOpen((prev) => !prev)}
+                      className="flex w-full items-center justify-between rounded-lg border border-transparent px-2.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                    >
+                      <span className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+                        <span className="shrink-0 text-secondary">
+                          <MenuIcon>
+                            <rect width="20" height="5" x="2" y="3" rx="1" />
+                            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+                            <path d="M10 12h4" />
+                          </MenuIcon>
+                        </span>
+                        <span>Project Archive</span>
+                      </span>
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className={`shrink-0 text-slate-400 transition-transform duration-200 ${projectArchiveOpen ? "rotate-180" : "rotate-0"}`}
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
+                  </div>
+                  {projectArchiveOpen ? (
+                    <div id="project-archive-menu">
+                      <nav
+                        className="ml-4 space-y-1 border-l-2 border-slate-100 pl-3"
+                        aria-label="Project Archive"
+                      >
+                        {projectArchiveMenu
+                          .filter(
+                            (item) =>
+                              item.href !== `${PROJECT_ARCHIVE_ROOT}/control` ||
+                              showProjectArchiveManage,
                           )
                           .map((item) => renderItem(item))}
                       </nav>

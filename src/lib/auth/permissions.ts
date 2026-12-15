@@ -82,6 +82,11 @@ export const PERMISSIONS = {
   // Admin-only by construction (empty non-Admin list below).
   TECHNICAL_HELP_VIEW: "TECHNICAL_HELP_VIEW",
   TECHNICAL_HELP_MANAGE: "TECHNICAL_HELP_MANAGE",
+
+  // Project Archive: every canonical role may read the archive catalogue;
+  // Admin (super-application) and Head Office manage it.
+  PROJECT_ARCHIVE_VIEW: "PROJECT_ARCHIVE_VIEW",
+  PROJECT_ARCHIVE_MANAGE: "PROJECT_ARCHIVE_MANAGE",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -191,6 +196,11 @@ const NON_ADMIN_PERMISSION_ROLES: Record<Permission, readonly UserRole[]> = {
   // is Admin-only, exactly like ORGANIZATION_STRUCTURE_MANAGE and CMS_MANAGE.
   TECHNICAL_HELP_VIEW: [HEAD_OFFICE_ROLE, PROJECT_ROLE, MANAGEMENT_ROLE],
   TECHNICAL_HELP_MANAGE: [],
+
+  // Project Archive: every canonical role may read; Head Office manages and
+  // Admin receives both through the super-application rule.
+  PROJECT_ARCHIVE_VIEW: [HEAD_OFFICE_ROLE, PROJECT_ROLE, MANAGEMENT_ROLE],
+  PROJECT_ARCHIVE_MANAGE: [HEAD_OFFICE_ROLE],
 };
 
 // Feature-level access check. Unknown role strings are never Admin and are not
