@@ -260,6 +260,13 @@
       "when": 1797326628767,
       "tag": "0036_regulation_document_link",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797387827162,
+      "tag": "0037_stakeholder",
+      "breakpoints": true
     }
   ]
 }

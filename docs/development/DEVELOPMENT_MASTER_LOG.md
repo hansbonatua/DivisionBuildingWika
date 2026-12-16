@@ -5,6 +5,247 @@ Dokumentasi audit repository ada di `docs/audit/`; dokumen ini mencatat **peruba
 
 ---
 
+## DL-2026-12-16-02 — P8 Akumulatif (pass 16 Desember 2026): Sinkronisasi Dokumentasi Governance A–J + Status APPLIED `0036`/`0037`
+
+| Field | Nilai |
+|---|---|
+| Feature ID | lintas modul (dokumentasi) |
+| Tanggal | 16 Desember 2026 |
+| Status | **DOKUMENTASI** — hanya memperbarui 3 dokumen governance (`CURRENT_PROJECT_STATE.md`, `DEVELOPMENT_MASTER_LOG.md`, `FEATURE_REGISTER.md`); tidak mengubah kode, DB, migration, atau konfigurasi |
+| Commit | **belum di-commit**; HEAD `a40bf58` (Owner, 15 Des 2026) |
+| Branch | `main` |
+| Migration | 38 file (`0000`–`0037`), journal file 38 entry; `0033`–`0037` **APPLIED di lokal** (konfirmasi Owner, 16 Des 2026); status produksi `0036` perlu verifikasi lanjutan, status produksi `0033`–`0035` dan `0037` belum dikonfirmasi |
+
+### Konteks
+Permintaan Owner: P8 Akumulatif — sinkronkan 3 dokumen governance agar mencerminkan seluruh pekerjaan sejak HEAD, termasuk item J (Stakeholder) yang baru selesai di kode/test/build, serta status APPLIED terbaru (`0036_regulation_document_link` dan `0037_stakeholder` APPLIED di lokal). Hanya dokumen, tanpa perubahan kode.
+
+### Temuan audit (diverifikasi dari output aktual)
+- **HEAD aktual `a40bf58`**; `git status --short` menunjukkan kode P4 Stakeholder belum di-commit (4 modified: `src/lib/pg/schema.ts`, `src/lib/auth/permissions.ts`, `src/components/dashboard/DashboardSidebar.tsx`, `drizzle/meta/_journal.json`; untracked: `drizzle/0037_stakeholder.sql`, `drizzle/meta/0037_snapshot.json`, `src/lib/stakeholder/`, `src/app/api/stakeholder/`, `src/app/dashboard/stakeholder/`, `src/components/dashboard/stakeholder/`, `src/components/dashboard/stakeholderSidebar.test.ts`) + 3 dokumen governance modified.
+- A–I sudah tercatat pada pass sebelumnya (`DL-2026-12-15-02` s.d. `DL-2026-12-15-12`) — **tidak diduplikasi**; yang berubah hanya status migration `0036` (kini APPLIED lokal) dan angka terkini test.
+- J (Stakeholder) belum tercatat → ditambahkan sebagai `DL-2026-12-16-01` dan entri `ENT-STAKEHOLDER` di `FEATURE_REGISTER.md`.
+- Angka aktual: `npm test` **397/397 PASS**, 82 suite, 65 file test, 0 fail; migration **38 file** (`0000`–`0037`) + journal **38 entry**; tabel PostgreSQL **39**; permission RBAC **46**; route API **113**; halaman `page.tsx` **76** (74 di dashboard); komponen `.tsx` **275**; item folder dashboard **25**.
+
+### Sinkronisasi dokumentasi (pass ini)
+- **`CURRENT_PROJECT_STATE.md`** — metadata (tanggal 16 Des 2026, HEAD `a40bf58`, working tree tidak bersih dengan daftar file Stakeholder, migration 38 file/38 entry dengan `0033`–`0037` APPLIED lokal dan status produksi apa adanya, test 397/397 82 suite 65 file, build PASS 16 Des 2026); ringkasan eksekutif (tambah Stakeholder, status `0036` APPLIED lokal); skala kode aktual; §2.2 baris baru Stakeholder + `0036` APPLIED lokal; §3.1–§3.3 migration `0037_stakeholder` + tabel `stakeholder` (39 tabel); §4 test/tsc/eslint/build aktual; TD-03 butir (j) Stakeholder; §7 baris riwayat 16 Des 2026 (Stakeholder + P8 Akumulatif) dan status `0036`; §8 aturan working tree diperbarui; §9 verifikasi visual Stakeholder + status APPLIED `0036`/`0037` lokal + status produksi.
+- **`FEATURE_REGISTER.md`** — entri baru `ENT-STAKEHOLDER` + detail §6; angka terkini `397/397, 82 suite` pada entri A–I yang menyebut angka; status migration `0036` pada `ENT-REGULATION` menjadi APPLIED di lokal (produksi perlu verifikasi); `TECHNICAL_HELP_MANAGE` Admin-only sudah konsisten (tidak diubah); entri modul lain di luar A–J tidak diubah.
+- **`DEVELOPMENT_MASTER_LOG.md`** — entri ini (`-2026-12-16-02`) + `DL-2026-12-16-01` (Stakeholder); entri A–I sebelumnya tidak diduplikasi.
+
+### Verifikasi
+| Pemeriksaan | Hasil | Sumber |
+|---|---|---|
+| `npm test` | **397/397 PASS**, 82 suite, 65 file, 0 fail | Freebuff |
+| `git rev-parse --short HEAD` | `a40bf58` | Freebuff |
+| `git status --short` | kode Stakeholder (modified/untracked) + 3 dokumen governance modified | Freebuff |
+| Migration / journal | 38 file (`0000`–`0037`) / 38 entry | `drizzle/` + `drizzle/meta/_journal.json` |
+| Tabel / permission | 39 tabel / 46 permission | `src/lib/pg/schema.ts` / `src/lib/auth/permissions.ts` |
+| `git diff --check` | PASS (exit 0) | Freebuff |
+| Perubahan kode | **tidak ada** — hanya 3 file `docs/development/*.md` pada pass ini | `git status --short` |
+
+### Pending
+- Verifikasi visual/runtime pasca-login Owner untuk semua item A–J tetap menunggu (TD-03); status modul tidak diangkat ke ✅ penuh.
+- Status produksi migration `0036_regulation_document_link` perlu verifikasi lanjutan (Owner merencanakan migrate produksi menyusul); status produksi `0033`–`0035` dan `0037_stakeholder` belum dikonfirmasi.
+- Koreksi dokumen lain di luar scope pass ini (belum diubah): `docs/design/PDOC_P2_AUDIT.md` (path `access.ts`), `docs/audit/04_DATABASE_SCHEMA.md` §2.8 (timestamp `template_forms`). `TECHNICAL_HELP_MANAGE` Admin-only sudah konsisten di ketiga dokumen governance ini.
+- Kode Stakeholder dan pass dokumen ini belum di-commit dan belum di-push.
+
+---
+
+## DL-2026-12-16-01 — Modul Core Enterprise Baru: Stakeholder (Standalone, Halaman CRUD Terpisah)
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-STAKEHOLDER` |
+| Tanggal | 16 Desember 2026 |
+| Status | **SELESAI IMPLEMENTASI — verifikasi visual pasca-login pending (TD-03)**; static checks + test + build PASS |
+| Commit | **belum di-commit**; HEAD `a40bf58` |
+| Branch | `main` |
+| Migration | `0037_stakeholder` — file SQL + snapshot + journal idx 37; **APPLIED di lokal** (konfirmasi Owner, 16 Des 2026); status produksi belum dikonfirmasi |
+
+### Konteks & keputusan
+Permintaan Owner: modul Core Enterprise baru "Stakeholder" yang standalone (tanpa FK Master Project), dengan tabel + search debounce + pagination 10/halaman + CRUD via halaman terpisah (`/new`, `/[id]/edit`) mengikuti pola Template & Form, migration `0037_stakeholder`, permission baru, dan item sidebar di bawah Template & Form. Modul Template & Form hanya acuan, tidak diubah; tidak ada impor dari folder modul lain; tanpa dependency npm baru.
+
+### Implementasi (file)
+- Migration: `drizzle/0037_stakeholder.sql` + `drizzle/meta/0037_snapshot.json` + `drizzle/meta/_journal.json` (idx 37) — tabel `stakeholder` (`name` 1–200, `type` CHECK `Tenaga Ahli`/`Konsultan`/`BIM Modeller`, `contact_person` 1–500, `portfolio_url` CHECK `^https?://` maks 2000, audit `created_by`/`updated_by` ke `users.id`, timestamptz); unique index `lower(btrim(name))`; 2 FK `users`; 2 index; 5 CHECK.
+- `src/lib/pg/schema.ts` — tabel `stakeholder` + tipe `PgStakeholder`/`NewPgStakeholder` setelah `projectGallery`.
+- `src/lib/auth/permissions.ts` — `STAKEHOLDER_VIEW` (Admin, Head Office, Management, Project) dan `STAKEHOLDER_MANAGE` (non-admin Head Office; Admin via super-application).
+- `src/components/dashboard/DashboardSidebar.tsx` — `stakeholderMenu` (item tunggal "Stakeholder", ikon single user), `showStakeholder` di `SidebarVisibility`, render blok `<nav aria-label="Stakeholder">` setelah Template & Form.
+- `src/lib/stakeholder/{constants,access,schema,repository,service}.ts` — page size 10, tipe, akses, Zod strict, repository, service.
+- `src/app/api/stakeholder/{_helpers.ts,route.ts,[id]/route.ts}` — `GET`/`POST` list/create; `GET`/`PATCH`/`DELETE` detail; delete `{ data: { deleted: true, id } }`; list urut `asc(name), asc(id)`, `q` dan `page` opsional, respons `{ data, meta: { total, page, page_size } }`.
+- `src/components/dashboard/stakeholder/{stakeholder-types.ts,api-error.ts,StakeholderTable.tsx,StakeholderEditor.tsx}` — tabel client (search debounce 300 ms, pagination, badge Jenis, tombol Tambah/Aksi hanya bila `canManage`, hapus via `window.confirm`) + editor create/edit.
+- `src/app/dashboard/stakeholder/{page.tsx,new/layout.tsx,new/page.tsx,[id]/edit/layout.tsx,[id]/edit/page.tsx}` — halaman view + create/edit dengan guard manage di layout.
+- Test: `src/lib/stakeholder/{access.test.ts,schema.test.ts}`, `src/components/dashboard/stakeholderSidebar.test.ts`.
+
+### Verifikasi
+| Pemeriksaan | Hasil |
+|---|---|
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npx eslint` file baru/berubah | PASS (exit 0) |
+| `npm test` | **397/397 PASS**, 82 suite, 65 file (naik dari 384/384, 79 suite) |
+| `git diff --check` | PASS (exit 0) |
+| `npm run build` | PASS (exit 0) — route `/dashboard/stakeholder`, `/dashboard/stakeholder/new`, `/dashboard/stakeholder/[id]/edit`, `/api/stakeholder`, `/api/stakeholder/[id]` terbentuk |
+
+### Pending
+Verifikasi visual/runtime pasca-login Owner: item sidebar "Stakeholder", tabel + badge Jenis, search debounce, pagination 10/halaman, create/edit via halaman terpisah, hapus via `window.confirm`, read-only Management/Project, duplikat nama 409, link portofolio tab baru. Status produksi migration `0037_stakeholder`. Kode belum di-commit. Masuk TD-03.
+
+---
+
+## DL-2026-12-15-13 — P8 Akumulatif: Sinkronisasi Dokumentasi Governance untuk Semua Pekerjaan A–I (pass 15 Desember 2026)
+
+| Field | Nilai |
+|---|---|
+| Feature ID | lintas modul (dokumentasi) |
+| Tanggal | 15 Desember 2026 |
+| Status | **DOKUMENTASI** — hanya memperbarui 3 dokumen governance (`CURRENT_PROJECT_STATE.md`, `DEVELOPMENT_MASTER_LOG.md`, `FEATURE_REGISTER.md`); tidak mengubah kode, DB, migration, atau konfigurasi |
+| Commit | **belum di-commit untuk pass dokumen ini**; HEAD `a40bf58` — `feat: master/pdoc filters, gallery, template search, GB level, regulation link, CST off, BLC rename` (15 Dec 2026, 16:47 +0700, dibuat Owner) |
+| Branch | `main` |
+| Migration | 37 file (`0000`–`0036`), journal file 37 entry; `0033`–`0035` APPLIED di lokal (laporan Owner); `0036_regulation_document_link` **BELUM APPLIED** |
+
+### Konteks
+Permintaan Owner: P8 Akumulatif — sinkronkan 3 dokumen governance agar mencerminkan seluruh pekerjaan A–I (Master Project status, filter PDOC, Gallery Project, search Template & Form, revisi Green Building CMS, penonaktifan sementara CST + 3 submenu Regulation, reaktivasi `peraturan_pemerintah` + label "Regulasi", dokumen Regulation sumber Link, rename label BLC "Certificate" → "Informasi"); hanya dokumen, tanpa perubahan kode.
+
+### Temuan audit (diverifikasi dari output aktual)
+- **HEAD aktual `a40bf58`** (bukan `df61db7` seperti dugaan di brief); commit dibuat Owner dan sudah memuat seluruh perubahan A–I beserta pembaruan dokumen dari pass sebelumnya. Working tree **bersih (0 entri)** pada awal pass.
+- Pekerjaan A–F sudah tercatat di `DEVELOPMENT_MASTER_LOG.md` (`DL-2026-12-15-02` s.d. `DL-2026-12-15-09`) dan di dua dokumen lain — **tidak diduplikasi**.
+- G (reaktivasi `peraturan_pemerintah` + label "Regulasi"), H (dokumen Regulation sumber Link, migration `0036`), dan I (rename label BLC "Certificate" → "Informasi") **belum tercatat** di ketiga dokumen → ditambahkan sebagai `DL-2026-12-15-10`, `-11`, `-12`.
+- Angka aktual: `npm test` **384/384 PASS**, 79 suite, 62 file test; migration **37 file** (`0000`–`0036`) + journal **37 entry**; tabel PostgreSQL **38**; permission RBAC **44**; route API **111**; halaman **73**; komponen `.tsx` **159**; modul dashboard **21**.
+
+### Sinkronisasi dokumentasi (pass ini)
+- **`CURRENT_PROJECT_STATE.md`** — metadata (HEAD `a40bf58`, working tree bersih di awal pass lalu 3 dokumen termodifikasi, migration 37 file/37 entry dengan `0036` BELUM APPLIED, test 384/384 79 suite 62 file, build PASS); ringkasan eksekutif; skala kode; §2.2 baris Standard & Regulation (reaktivasi label "Regulasi" + dokumen Link) dan BLC (label "Informasi"); §3.1–§3.2 migration `0036`; §4 hasil test/ESLint/build aktual; TD-03 butir (f) diperbarui + (g) reaktivasi + (h) link Regulation + (i) rename BLC (format bold diperbaiki); §7 baris riwayat reaktivasi, link Regulation, rename BLC dan kolom commit baris 15 Des → `a40bf58`; §8 aturan working tree; §9 verifikasi visual pasca-login + status APPLIED `0036` + catatan koreksi dokumen lain yang masih tertunda (di luar scope pass ini).
+- **`FEATURE_REGISTER.md`** — keterangan revisi + angka test terkini pada `CMS-GREEN`, `ENT-TEMPLATE`, `ENT-MASTER`, `ENT-CST`, `ENT-PDOC`, `ENT-PROJECT-GALLERY`; `ENT-REGULATION` diperbarui (reaktivasi "Regulasi", dokumen Link, migration `0036` BELUM APPLIED); `ENT-BLC` diperbarui (rename label "Informasi", key/slug tetap); kolom commit baris A–I → `a40bf58`; entri modul lain di luar A–I tidak diubah.
+- **`DEVELOPMENT_MASTER_LOG.md`** — entri ini (`-13`) + entri baru `DL-2026-12-15-12` (BLC rename), `DL-2026-12-15-11` (Regulation link), `DL-2026-12-15-10` (reaktivasi "Regulasi"); entri `-09` s.d. `-01` tidak diduplikasi.
+
+### Verifikasi
+| Pemeriksaan | Hasil | Sumber |
+|---|---|---|
+| `npm test` | **384/384 PASS**, 79 suite, 62 file, 0 fail | Freebuff |
+| `git rev-parse --short HEAD` | `a40bf58` | Freebuff |
+| `git status --short` (awal pass) | 0 entri (bersih) | Freebuff |
+| Migration / journal | 37 file (`0000`–`0036`) / 37 entry | `drizzle/` + `drizzle/meta/_journal.json` |
+| Tabel / permission | 38 tabel / 44 permission | `src/lib/pg/schema.ts` / `src/lib/auth/permissions.ts` |
+| `git diff --check` | PASS (exit 0) | Freebuff |
+| Perubahan kode | **tidak ada** — hanya 3 file `docs/development/*.md` pada pass ini | `git status --short` |
+
+### Pending
+- Verifikasi visual/runtime pasca-login Owner untuk semua revisi A–I tetap menunggu (TD-03); status modul tidak diangkat ke ✅.
+- Migration `0036_regulation_document_link` **BELUM APPLIED**; status produksi `0033`–`0035` belum diverifikasi.
+- Koreksi dokumen lain di luar scope pass ini (belum diubah): `docs/design/PDOC_P2_AUDIT.md` (path `access.ts`), `docs/audit/04_DATABASE_SCHEMA.md` §2.8 (timestamp `template_forms`). `TECHNICAL_HELP_MANAGE` Admin-only sudah konsisten di ketiga dokumen governance ini.
+- Pass dokumen ini belum di-commit dan belum di-push.
+
+---
+
+## DL-2026-12-15-12 — Rename Label Tampilan BLC: "Certificate" → "Informasi" (key internal, slug, enum DB tetap)
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-BLC` |
+| Tanggal | 15 Desember 2026 (dicatat pada pass P8 Akumulatif) |
+| Status | **SELESAI IMPLEMENTASI — verifikasi visual pasca-login pending (TD-03)**; static checks + build PASS |
+| Commit | `a40bf58` (Owner, 15 Des 2026) |
+| Branch | `main` |
+| Migration | **tidak ada migration** — hanya teks tampilan + test sidebar |
+
+### Konteks & keputusan
+Permintaan Owner: ganti label tampilan "Certificate" menjadi "Informasi" di modul Building Learning Center. Hanya teks yang terlihat pengguna yang diubah; key internal `certificate` (enum DB, slug URL `/dashboard/learning/certificate`, nama variabel/file/komponen) TETAP; kata "sertifikat" (Indonesia) di BLC tetap; Certificate di Green Building dan modul lain tidak disentuh. Perilaku, routing, permission, DB, dan data tidak berubah.
+
+### File yang diubah (6 file)
+- `src/components/dashboard/DashboardSidebar.tsx` — label `learningMenu` `"Certificate"` → `"Informasi"`; href tetap `/dashboard/learning/certificate`.
+- `src/app/dashboard/learning/certificate/page.tsx` — `title` → `"Informasi"`, `emptyMessage` → `"Belum ada Informasi yang dipublikasikan."`; `type="certificate"` tetap; deskripsi "Sertifikasi…" tetap.
+- `src/components/dashboard/learning/LearningAdminPage.tsx` — label tab `{ key: "certificate", label: "Informasi" }` dan teks deskripsi "…Training, dan Informasi…".
+- `src/components/dashboard/learning/types.ts` — `LEARNING_TYPE_LABELS.certificate` → `"Informasi"`.
+- `src/components/dashboard/learning/LearningFormDialog.tsx` — pesan validasi "…Training dan Informasi.", `<option value="certificate">Informasi</option>`, teks bantuan "Card Training/Informasi…".
+- `src/components/dashboard/learningSidebar.test.ts` — ekspektasi label sidebar menjadi `"Informasi"`, href tetap.
+- `LearningCardGrid.tsx` tidak diubah (tidak punya teks "Certificate"); komentar kode di `LearningCard.tsx` dibiarkan.
+
+### Verifikasi
+| Pemeriksaan | Hasil |
+|---|---|
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npx eslint` 6 file berubah | PASS (exit 0) |
+| `npm test` | **384/384 PASS**, 79 suite, 62 file |
+| `git diff --check` | PASS (exit 0) |
+| `npm run build` | PASS (exit 0) |
+
+### Pending
+Verifikasi visual pasca-login: sidebar "Informasi", judul/empty state halaman `/dashboard/learning/certificate`, tab admin, opsi tipe form, dan label tipe menampilkan "Informasi" sementara key/slug/href tetap. Masuk TD-03.
+
+---
+
+## DL-2026-12-15-11 — Dokumen Standard & Regulation Dapat Bersumber Link (URL) — Additive, Preview + Watermark Tetap
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-REGULATION` |
+| Tanggal | 15 Desember 2026 (dicatat pada pass P8 Akumulatif) |
+| Status | **SELESAI IMPLEMENTASI — verifikasi visual pasca-login pending (TD-03)**; migration `0036_regulation_document_link` **BELUM APPLIED** |
+| Commit | `a40bf58` (Owner, 15 Des 2026) |
+| Branch | `main` |
+| Migration | `0036_regulation_document_link` — file SQL + snapshot + journal ada; **BELUM APPLIED**; journal file 37 entry |
+
+### Konteks & keputusan
+Permintaan Owner: tambah sumber Link (URL) pada dokumen `regulation_document` secara additive terhadap dokumen File (upload) yang ada. Kontrak lama (upload, unduh, preview, edit, hapus, preview + watermark NIP) wajib utuh; data lama tidak dinormalisasi; tanpa permission baru; CHECK lama tidak diubah.
+- Kolom `source_type` dan `link_url` nullable; baris lama `source_type = NULL` dianggap upload di aplikasi.
+- Infer `source_type` saat create: bila tidak dikirim, `link_url` ada → `link`, selain itu `upload`.
+- Update: form UI selalu mengirim `source_type`; metadata-only pada dokumen upload tidak mengubah `source_type`/`link_url`/file; dokumen link harus ganti ke `source_type: "upload"` + file untuk menjadi upload; update tanpa `source_type` dilarang mengubah `link_url`.
+- `getRegulationDocumentFile` untuk dokumen link/missing file melempar `RegulationNotFoundError("Dokumen ini tidak memiliki file")` → route 404.
+- Helper `isLinkDocument` ditambah di `regulation-ui.ts`; `toDocumentDto` diekspor untuk test mapper.
+
+### Implementasi (file)
+- `drizzle/0036_regulation_document_link.sql` + `drizzle/meta/0036_snapshot.json` + `drizzle/meta/_journal.json` (idx 36) via `drizzle-kit generate --name regulation_document_link`: 4 `DROP NOT NULL` (`file_pathname`, `file_name`, `file_mime_type`, `file_size_bytes`), `ADD COLUMN source_type text`, `ADD COLUMN link_url text`, 3 CHECK baru (`regulation_document_source_type_check`, `regulation_document_link_url_check`, `regulation_document_source_integrity_check`); CHECK lama utuh.
+- `src/lib/pg/schema.ts` — hanya `regulationDocument`: kolom file nullable, `sourceType`, `linkUrl`, 3 CHECK baru.
+- `src/lib/regulation/schema.ts` — `linkUrlField` (`^https?://`, 1–2000), `sourceTypeField`, `createDocumentSchema` & `updateDocumentSchema` strict + `superRefine` aturan silang.
+- `src/lib/regulation/repository.ts` — row/insert/update/kolom select memuat field baru dan kolom file nullable.
+- `src/lib/regulation/service.ts` — `RegulationDocumentDto.source_type` (`upload`/`link`/`null`) + `link_url`; `toDocumentDto` diekspor; create/update link & ganti sumber; hapus blob lama best-effort; `getRegulationDocumentFile` tolak dokumen link; `size` fallback `?? 0`.
+- `src/components/dashboard/regulation/RegulationDocumentDialog.tsx` — toggle File/Link, input URL, payload sesuai sumber, validasi client link/file, upload + cleanup orphan tetap.
+- `src/components/dashboard/regulation/RegulationTable.tsx` — tampilan link (badge LINK + "Buka link ↗" `target="_blank" rel="noopener noreferrer"`, tanpa Preview/Unduh) vs upload (Preview + Unduh + watermark NIP existing tidak diubah).
+- `src/components/dashboard/regulation/regulation-ui.ts` — hanya tambah `isLinkDocument`.
+- Test: `src/lib/regulation/schema.test.ts` +5 test, `src/lib/regulation/service.test.ts` +2 test mapper DTO.
+
+### Verifikasi
+| Pemeriksaan | Hasil |
+|---|---|
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npx eslint` 9 file scope | PASS (exit 0) |
+| `npm test` | **384/384 PASS**, 79 suite, 62 file (sebelum 377/377, 78 suite) |
+| `git diff --check` | PASS (exit 0) |
+| `npm run build` | PASS (exit 0) |
+
+### Pending
+Verifikasi visual pasca-login: toggle File/Link di dialog, simpan link valid, baris link menampilkan "Buka link ↗" tanpa Preview/Unduh, dokumen upload tetap Preview + Unduh + watermark NIP, ganti sumber link↔upload, metadata-only update, `GET /api/regulation/document/<id-link>/file` → 404, data lama tampil sebagai upload. Migration `0036` **BELUM APPLIED**; status produksi perlu verifikasi. Masuk TD-03.
+
+---
+
+## DL-2026-12-15-10 — Reaktivasi Submenu `peraturan_pemerintah` + Label "Regulasi" (key & slug tetap)
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-REGULATION` |
+| Tanggal | 15 Desember 2026 (dicatat pada pass P8 Akumulatif) |
+| Status | **SELESAI IMPLEMENTASI — verifikasi visual pasca-login pending (TD-03)** |
+| Commit | `a40bf58` (Owner, 15 Des 2026) |
+| Branch | `main` |
+| Migration | **tidak ada migration** — DB/CHECK/permission tidak berubah |
+
+### Konteks & keputusan
+Permintaan Owner: aktifkan kembali submenu `peraturan_pemerintah` yang sebelumnya dinonaktifkan via comment (`DL-2026-12-15-09`) dan ubah label tampilannya menjadi "Regulasi". Key `peraturan_pemerintah` dan slug `/dashboard/regulation/peraturan-pemerintah` TETAP; `sni` dan `standar_internasional` tetap nonaktif via comment; file shared Regulation tidak disentuh.
+
+### Implementasi (file)
+- `src/lib/regulation/constants.ts` — uncomment entry `peraturan_pemerintah` (`slug: "peraturan-pemerintah"`, `name: "Regulasi"`) di `REGULATION_DISCIPLINES`.
+- `src/components/dashboard/regulation/regulation-ui.ts` — uncomment deskripsi `peraturan_pemerintah` di `REGULATION_DISIPLIN_DESCRIPTIONS`; `sni` dan `standar_internasional` tetap ter-comment.
+- `src/components/dashboard/DashboardSidebar.tsx` — uncomment label `"peraturan-pemerintah": "Regulasi"` di `REGULATION_MENU_LABELS`; `sni` dan `standar-internasional` tetap ter-comment.
+- Submenu aktif menjadi 3: `prosedur_wika`, `peraturan_pemerintah` (Regulasi), `lainnya`.
+
+### Verifikasi
+| Pemeriksaan | Hasil |
+|---|---|
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npx eslint` file scope | PASS (exit 0) |
+| `npm test` | **377/377 PASS**, 78 suite saat pass (angka terkini 384/384, 79 suite) |
+| `npm run build` | PASS (exit 0) |
+
+### Pending
+Verifikasi visual pasca-login: sidebar dan halaman menampilkan "Regulasi" di `/dashboard/regulation/peraturan-pemerintah`, key/slug tetap, `sni` dan `standar_internasional` tetap nonaktif/404 dan tidak tampil di sidebar. Masuk TD-03.
+
+---
+
 ## DL-2026-12-15-09 — Menonaktifkan sementara CST dan 3 submenu Standard & Regulation via comment (tanpa hapus kode, DB, atau permission)
 
 | Field | Nilai |

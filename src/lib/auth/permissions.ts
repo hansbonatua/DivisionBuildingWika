@@ -91,6 +91,11 @@ export const PERMISSIONS = {
   // Project Gallery (PDOC submenu): reading reuses DOCUMENTATION_VIEW; Admin
   // (super-application) and Head Office manage it.
   PROJECT_GALLERY_MANAGE: "PROJECT_GALLERY_MANAGE",
+
+  // Stakeholder: every canonical role may read the directory; Admin
+  // (super-application) and Head Office manage it.
+  STAKEHOLDER_VIEW: "STAKEHOLDER_VIEW",
+  STAKEHOLDER_MANAGE: "STAKEHOLDER_MANAGE",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -209,6 +214,11 @@ const NON_ADMIN_PERMISSION_ROLES: Record<Permission, readonly UserRole[]> = {
   // Project Gallery: read access reuses DOCUMENTATION_VIEW; manage is Head
   // Office, Admin receives it through the super-application rule.
   PROJECT_GALLERY_MANAGE: [HEAD_OFFICE_ROLE],
+
+  // Stakeholder: every canonical role may read; Head Office manages and Admin
+  // receives both through the super-application rule.
+  STAKEHOLDER_VIEW: [HEAD_OFFICE_ROLE, PROJECT_ROLE, MANAGEMENT_ROLE],
+  STAKEHOLDER_MANAGE: [HEAD_OFFICE_ROLE],
 };
 
 // Feature-level access check. Unknown role strings are never Admin and are not

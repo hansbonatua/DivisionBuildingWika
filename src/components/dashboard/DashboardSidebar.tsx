@@ -29,6 +29,7 @@ import { canViewMsl } from "@/lib/msl/access";
 import { canViewProgramKerja } from "@/lib/program-kerja/access";
 import { canViewRegulation } from "@/lib/regulation/access";
 import { REGULATION_DISCIPLINES } from "@/lib/regulation/constants";
+import { canViewStakeholder } from "@/lib/stakeholder/access";
 import { canViewTemplateForm } from "@/lib/template-form/access";
 import { canManageUsers } from "@/lib/users/access";
 
@@ -523,6 +524,17 @@ const templateFormMenu: SidebarItem = {
   ),
 };
 
+const stakeholderMenu: SidebarItem = {
+  label: "Stakeholder",
+  href: "/dashboard/stakeholder",
+  icon: (
+    <MenuIcon>
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </MenuIcon>
+  ),
+};
+
 const masterProjectMenu: SidebarItem[] = [
   {
     label: "Dashboard SASAA",
@@ -738,6 +750,7 @@ export type SidebarVisibility = {
   // showCalculationSheet: boolean;
   showProjectDocumentation: boolean;
   showTemplateForm: boolean;
+  showStakeholder: boolean;
   showMasterProject: boolean;
   showSasaa: boolean;
   showMasterProjectPhotos: boolean;
@@ -775,6 +788,7 @@ export function getSidebarVisibility(
     PERMISSIONS.DOCUMENTATION_VIEW,
   );
   const showTemplateForm = canViewTemplateForm(role);
+  const showStakeholder = canViewStakeholder(role);
   const showMasterProject = canViewMasterProject(role);
   const showSasaa = hasPermission(role, PERMISSIONS.DASHBOARD_SASAA_VIEW);
   const showMasterProjectPhotos = hasPermission(
@@ -803,6 +817,7 @@ export function getSidebarVisibility(
     // showCalculationSheet,
     showProjectDocumentation,
     showTemplateForm,
+    showStakeholder,
     showMasterProject,
     showSasaa,
     showMasterProjectPhotos,
@@ -826,6 +841,7 @@ export function getSidebarVisibility(
       // showCalculationSheet ||
       showProjectDocumentation ||
       showTemplateForm ||
+      showStakeholder ||
       showMasterProject ||
       showSasaa ||
       showMasterProjectPhotos ||
@@ -907,6 +923,7 @@ export default function DashboardSidebar({
     // showCalculationSheet,
     showProjectDocumentation,
     showTemplateForm,
+    showStakeholder,
     showMasterProject,
     showSasaa,
     showMasterProjectPhotos,
@@ -1789,6 +1806,13 @@ export default function DashboardSidebar({
                 <div className="mt-1">
                   <nav className="space-y-1 px-1" aria-label="Template & Form">
                     {renderItem(templateFormMenu)}
+                  </nav>
+                </div>
+              ) : null}
+              {showStakeholder ? (
+                <div className="mt-1">
+                  <nav className="space-y-1 px-1" aria-label="Stakeholder">
+                    {renderItem(stakeholderMenu)}
                   </nav>
                 </div>
               ) : null}

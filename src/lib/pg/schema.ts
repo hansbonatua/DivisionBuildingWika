@@ -2186,3 +2186,60 @@ export const projectGallery = pgTable(
 
 export type PgProjectGallery = typeof projectGallery.$inferSelect;
 export type NewPgProjectGallery = typeof projectGallery.$inferInsert;
+
+// Stakeholder: a standalone Core Enterprise directory (no Master Project FK).
+//
+// Same conventions as projectGallery: UUID primary key, timestamptz audit
+// columns, `created_by` NOT NULL + NO ACTION and `updated_by` nullable +
+// SET NULL. The name is unique case- and whitespace-insensitively; the type is
+// one of three exact values and the portfolio link must start with http(s)://.
+export const stakeholder = pgTable(
+  "stakeholder",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    type: text("type").notNull(),
+    contactPerson: text("contact_person").notNull(),
+    portfolioUrl: text("portfolio_url").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "no action" }),
+    updatedBy: uuid("updated_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("stakeholder_name_unique").on(sql`lower(btrim(${table.name}))`),
+    index("stakeholder_created_at_idx").on(table.createdAt, table.id),
+    index("stakeholder_created_by_idx").on(table.createdBy),
+    check(
+      "stakeholder_name_check",
+      sql`length(btrim(${table.name})) between 1 and 200`,
+    ),
+    check(
+      "stakeholder_type_check",
+      sql`${table.type} in ('Tenaga Ahli','Konsultan','BIM Modeller')`,
+    ),
+    check(
+      "stakeholder_contact_person_check",
+      sql`length(btrim(${table.contactPerson})) between 1 and 500`,
+    ),
+    check(
+      "stakeholder_portfolio_url_check",
+      sql`length(btrim(${table.portfolioUrl})) between 1 and 2000`,
+    ),
+    check(
+      "stakeholder_portfolio_url_scheme_check",
+      sql`${table.portfolioUrl} ~* '^https?://'`,
+    ),
+  ],
+);
+
+export type PgStakeholder = typeof stakeholder.$inferSelect;
+export type NewPgStakeholder = typeof stakeholder.$inferInsert;
