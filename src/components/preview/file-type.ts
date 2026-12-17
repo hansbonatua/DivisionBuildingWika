@@ -25,7 +25,6 @@ export function previewFileTypeFromFileName(
     case ".xls":
     case ".xlsx":
       return "excel";
-    case ".ppt":
     case ".pptx":
       return "ppt";
     default:

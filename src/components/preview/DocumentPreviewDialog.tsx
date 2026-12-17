@@ -78,6 +78,8 @@ function PdfPreview({
         const loadingTask = pdfjs.getDocument({
           data: new Uint8Array(bytes),
           standardFontDataUrl: PDFJS_STANDARD_FONT_DATA_URL,
+          wasmUrl: "/pdfjs/wasm/",
+          iccUrl: "/pdfjs/iccs/",
         });
         loadingTaskRef.current = loadingTask;
         const loaded = await loadingTask.promise;

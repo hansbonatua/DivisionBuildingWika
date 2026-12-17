@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  STAKEHOLDER_CATEGORIES,
   STAKEHOLDER_TYPES,
+  type StakeholderCategory,
   type StakeholderType,
 } from "@/lib/stakeholder/constants";
 import { readStakeholderApiError } from "./api-error";
@@ -17,6 +19,8 @@ type StakeholderInitial = {
   type: StakeholderType;
   contactPerson: string;
   portfolioUrl: string;
+  kategori: StakeholderCategory | "";
+  kategoriLain: string;
 };
 
 const EMPTY_INITIAL: StakeholderInitial = {
@@ -24,10 +28,15 @@ const EMPTY_INITIAL: StakeholderInitial = {
   type: "Tenaga Ahli",
   contactPerson: "",
   portfolioUrl: "",
+  kategori: "",
+  kategoriLain: "",
 };
 
 const inputClass =
   "h-10 w-full rounded-lg border border-outline/60 bg-white px-3.5 text-xs font-semibold text-primary placeholder:text-primary/40 focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-primary/50";
+
+const textareaClass =
+  "min-h-24 w-full resize-y rounded-lg border border-outline/60 bg-white px-3.5 py-2.5 text-xs font-semibold text-primary placeholder:text-primary/40 focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-primary/50";
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -95,12 +104,21 @@ export default function StakeholderEditor({
         )
           ? (detail.type as StakeholderType)
           : "Tenaga Ahli";
+        const kategori: StakeholderCategory | "" =
+          detail.kategori &&
+          STAKEHOLDER_CATEGORIES.includes(
+            detail.kategori as StakeholderCategory,
+          )
+            ? (detail.kategori as StakeholderCategory)
+            : "";
         if (active) {
           setInitial({
             name: detail.name,
             type,
             contactPerson: detail.contact_person,
             portfolioUrl: detail.portfolio_url,
+            kategori,
+            kategoriLain: detail.kategori_lain ?? "",
           });
         }
       } catch {
@@ -210,6 +228,10 @@ function StakeholderFields({
   const [type, setType] = useState<StakeholderType>(initial.type);
   const [contactPerson, setContactPerson] = useState(initial.contactPerson);
   const [portfolioUrl, setPortfolioUrl] = useState(initial.portfolioUrl);
+  const [kategori, setKategori] = useState<StakeholderCategory | "">(
+    initial.kategori,
+  );
+  const [kategoriLain, setKategoriLain] = useState(initial.kategoriLain);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const busyRef = useRef(false);
@@ -225,12 +247,24 @@ function StakeholderFields({
     if (!STAKEHOLDER_TYPES.includes(type)) {
       return "Jenis tidak valid.";
     }
+    if (kategori === "" || !STAKEHOLDER_CATEGORIES.includes(kategori)) {
+      return "Kategori wajib dipilih.";
+    }
+    const trimmedKategoriLain = kategoriLain.trim();
+    if (kategori === "Other") {
+      if (trimmedKategoriLain === "") {
+        return "Kategori lainnya wajib diisi saat memilih Other.";
+      }
+      if (trimmedKategoriLain.length > 200) {
+        return "Kategori lainnya maksimal 200 karakter.";
+      }
+    }
     const trimmedContact = contactPerson.trim();
     if (trimmedContact === "") {
       return "Contact person wajib diisi.";
     }
-    if (trimmedContact.length > 500) {
-      return "Contact person maksimal 500 karakter.";
+    if (trimmedContact.length > 5000) {
+      return "Contact person maksimal 5000 karakter.";
     }
     const trimmedUrl = portfolioUrl.trim();
     if (trimmedUrl === "") {
@@ -273,6 +307,9 @@ function StakeholderFields({
           type,
           contact_person: contactPerson.trim(),
           portfolio_url: portfolioUrl.trim(),
+          kategori,
+          kategori_lain:
+            kategori === "Other" ? kategoriLain.trim() : null,
         }),
       });
 
@@ -360,24 +397,82 @@ function StakeholderFields({
 
           <div>
             <label
+              htmlFor="stakeholderKategori"
+              className="mb-1.5 block text-xs font-semibold text-slate-700"
+            >
+              Kategori <span className="text-red-700">*</span>
+            </label>
+            <select
+              id="stakeholderKategori"
+              required
+              value={kategori}
+              disabled={saving}
+              onChange={(event) => {
+                const next = event.target.value as StakeholderCategory | "";
+                setKategori(next);
+                if (next !== "Other") {
+                  setKategoriLain("");
+                }
+              }}
+              className={inputClass}
+            >
+              <option value="">Pilih kategori</option>
+              {STAKEHOLDER_CATEGORIES.map((option) => (
+                <option key={option} value={option}>
+                  {option === "Other"
+                    ? "Other (isi kategori lainnya)"
+                    : option}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {kategori === "Other" ? (
+            <div>
+              <label
+                htmlFor="stakeholderKategoriLain"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                Kategori lainnya <span className="text-red-700">*</span>
+              </label>
+              <input
+                id="stakeholderKategoriLain"
+                type="text"
+                required
+                maxLength={200}
+                value={kategoriLain}
+                disabled={saving}
+                onChange={(event) => setKategoriLain(event.target.value)}
+                placeholder="cth. Sipil"
+                className={inputClass}
+              />
+              <p className="mt-1 text-[11px] text-primary/50">
+                Tuliskan kategori lain. Maksimal 200 karakter.
+              </p>
+            </div>
+          ) : null}
+
+          <div>
+            <label
               htmlFor="stakeholderContactPerson"
               className="mb-1.5 block text-xs font-semibold text-slate-700"
             >
               Contact Person <span className="text-red-700">*</span>
             </label>
-            <input
+            <textarea
               id="stakeholderContactPerson"
-              type="text"
               required
-              maxLength={500}
+              rows={4}
+              maxLength={5000}
               value={contactPerson}
               disabled={saving}
               onChange={(event) => setContactPerson(event.target.value)}
               placeholder="cth. Budi — WA 0812xxxxxxxx"
-              className={inputClass}
+              className={textareaClass}
             />
             <p className="mt-1 text-[11px] text-primary/50">
-              Boleh berisi info singkat dan nomor WA. Maksimal 500 karakter.
+              Boleh berisi beberapa baris info dan nomor WA. Maksimal 5000
+              karakter.
             </p>
           </div>
 

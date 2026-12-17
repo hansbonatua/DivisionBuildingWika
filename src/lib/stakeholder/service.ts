@@ -7,7 +7,12 @@ import {
   assertStakeholderManageAccess,
   assertStakeholderViewAccess,
 } from "@/lib/stakeholder/access";
-import { STAKEHOLDER_PAGE_SIZE } from "@/lib/stakeholder/constants";
+import {
+  STAKEHOLDER_CATEGORIES,
+  STAKEHOLDER_PAGE_SIZE,
+  STAKEHOLDER_TYPES,
+  type StakeholderCategory,
+} from "@/lib/stakeholder/constants";
 import {
   countStakeholderRows,
   deleteStakeholderById,
@@ -38,6 +43,8 @@ export type StakeholderDto = {
   type: string;
   contact_person: string;
   portfolio_url: string;
+  kategori: string | null;
+  kategori_lain: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -74,10 +81,41 @@ function normalizeName(value: string): string {
 }
 
 function normalizeContactPerson(value: string): string {
+  // trim() only removes leading/trailing whitespace; internal newlines stay.
   const normalized = value.trim();
-  if (normalized.length === 0 || normalized.length > 500) {
+  if (normalized.length === 0 || normalized.length > 5000) {
     throw new StakeholderValidationError(
-      "Contact person harus 1–500 karakter",
+      "Contact person harus 1–5000 karakter",
+    );
+  }
+  return normalized;
+}
+
+function normalizeType(value: string): string {
+  if (!(STAKEHOLDER_TYPES as readonly string[]).includes(value)) {
+    throw new StakeholderValidationError("Jenis tidak valid");
+  }
+  return value;
+}
+
+function normalizeKategori(value: string): StakeholderCategory {
+  if (!(STAKEHOLDER_CATEGORIES as readonly string[]).includes(value)) {
+    throw new StakeholderValidationError("Kategori tidak valid");
+  }
+  return value as StakeholderCategory;
+}
+
+function normalizeKategoriLain(
+  kategori: StakeholderCategory,
+  value: string | null | undefined,
+): string | null {
+  if (kategori !== "Other") {
+    return null;
+  }
+  const normalized = (value ?? "").trim();
+  if (normalized.length === 0 || normalized.length > 200) {
+    throw new StakeholderValidationError(
+      "Kategori lainnya harus 1–200 karakter",
     );
   }
   return normalized;
@@ -143,6 +181,8 @@ function toDto(row: StakeholderRow): StakeholderDto {
     type: row.type,
     contact_person: row.contactPerson,
     portfolio_url: row.portfolioUrl,
+    kategori: row.kategori,
+    kategori_lain: row.kategoriLain,
     created_at: row.createdAt.toISOString(),
     updated_at: row.updatedAt.toISOString(),
   };
@@ -166,10 +206,16 @@ export async function listStakeholders(
   const [rows, total] = await Promise.all([
     listStakeholderRows({
       search: query.q,
+      kategori: query.kategori,
+      type: query.type,
       limit: STAKEHOLDER_PAGE_SIZE,
       offset: (page - 1) * STAKEHOLDER_PAGE_SIZE,
     }),
-    countStakeholderRows({ search: query.q }),
+    countStakeholderRows({
+      search: query.q,
+      kategori: query.kategori,
+      type: query.type,
+    }),
   ]);
 
   return {
@@ -195,8 +241,11 @@ export async function createStakeholder(
   assertManageActor(actor);
 
   const name = normalizeName(input.name);
+  const type = normalizeType(input.type);
   const contactPerson = normalizeContactPerson(input.contact_person);
   const portfolioUrl = normalizePortfolioUrl(input.portfolio_url);
+  const kategori = normalizeKategori(input.kategori);
+  const kategoriLain = normalizeKategoriLain(kategori, input.kategori_lain);
 
   const duplicate = await findDuplicateStakeholder({ name });
   if (duplicate) {
@@ -207,9 +256,11 @@ export async function createStakeholder(
   try {
     id = await insertStakeholder({
       name,
-      type: input.type,
+      type,
       contactPerson,
       portfolioUrl,
+      kategori,
+      kategoriLain,
       createdBy: actor.id,
     });
   } catch (error) {
@@ -232,8 +283,11 @@ export async function updateStakeholder(
   }
 
   const name = normalizeName(input.name);
+  const type = normalizeType(input.type);
   const contactPerson = normalizeContactPerson(input.contact_person);
   const portfolioUrl = normalizePortfolioUrl(input.portfolio_url);
+  const kategori = normalizeKategori(input.kategori);
+  const kategoriLain = normalizeKategoriLain(kategori, input.kategori_lain);
 
   const duplicate = await findDuplicateStakeholder({
     idToExclude: id,
@@ -247,9 +301,11 @@ export async function updateStakeholder(
   try {
     updated = await updateStakeholderById(id, {
       name,
-      type: input.type,
+      type,
       contactPerson,
       portfolioUrl,
+      kategori,
+      kategoriLain,
       updatedBy: actor.id,
     });
   } catch (error) {

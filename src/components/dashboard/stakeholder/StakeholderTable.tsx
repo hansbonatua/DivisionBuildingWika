@@ -2,10 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { STAKEHOLDER_PAGE_SIZE } from "@/lib/stakeholder/constants";
+import {
+  STAKEHOLDER_CATEGORIES,
+  STAKEHOLDER_PAGE_SIZE,
+  STAKEHOLDER_TYPES,
+} from "@/lib/stakeholder/constants";
 import { readStakeholderApiError } from "./api-error";
 import {
   isStakeholderItem,
+  stakeholderCategoryBadgeClass,
+  stakeholderCategoryDisplay,
   stakeholderTypeBadgeClass,
   type StakeholderItem,
 } from "./stakeholder-types";
@@ -19,7 +25,7 @@ const bodyCell =
 const skeletonRows = ["first", "second", "third", "fourth", "fifth"];
 
 function TableSkeleton({ showActions }: { showActions: boolean }) {
-  const cells = [6, 40, 20, 32, 16];
+  const cells = [6, 40, 20, 20, 32, 16];
   if (showActions) cells.push(20);
   return (
     <>
@@ -43,6 +49,8 @@ export default function StakeholderTable({ canManage }: { canManage: boolean }) 
   const [rows, setRows] = useState<StakeholderItem[]>([]);
   const [searchInput, setSearchInput] = useState("");
   const [q, setQ] = useState("");
+  const [kategoriFilter, setKategoriFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(STAKEHOLDER_PAGE_SIZE);
   const [total, setTotal] = useState(0);
@@ -52,9 +60,13 @@ export default function StakeholderTable({ canManage }: { canManage: boolean }) 
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const hasSearch = q !== "" || searchInput !== "";
+  const hasFilter =
+    q !== "" ||
+    searchInput !== "" ||
+    kategoriFilter !== "" ||
+    typeFilter !== "";
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const colSpan = canManage ? 6 : 5;
+  const colSpan = canManage ? 7 : 6;
 
   // Debounce 300 ms: the raw input becomes the server-side `q`.
   useEffect(() => {
@@ -72,7 +84,7 @@ export default function StakeholderTable({ canManage }: { canManage: boolean }) 
 
   useEffect(() => {
     const controller = new AbortController();
-    const requestId = `stakeholder-${page}-${reloadToken}-${q}`;
+    const requestId = `stakeholder-${page}-${reloadToken}-${q}-${kategoriFilter}-${typeFilter}`;
     let active = true;
 
     async function loadRows(): Promise<void> {
@@ -81,6 +93,8 @@ export default function StakeholderTable({ canManage }: { canManage: boolean }) 
       try {
         const params = new URLSearchParams();
         if (q) params.set("q", q);
+        if (kategoriFilter) params.set("kategori", kategoriFilter);
+        if (typeFilter) params.set("type", typeFilter);
         if (page > 1) params.set("page", String(page));
         const query = params.toString();
         const url = query
@@ -142,11 +156,23 @@ export default function StakeholderTable({ canManage }: { canManage: boolean }) 
       active = false;
       controller.abort();
     };
-  }, [page, reloadToken, q]);
+  }, [page, reloadToken, q, kategoriFilter, typeFilter]);
 
   function handleReset(): void {
     setSearchInput("");
     setQ("");
+    setKategoriFilter("");
+    setTypeFilter("");
+    setPage(1);
+  }
+
+  function handleKategoriChange(value: string): void {
+    setKategoriFilter(value);
+    setPage(1);
+  }
+
+  function handleTypeChange(value: string): void {
+    setTypeFilter(value);
     setPage(1);
   }
 
@@ -313,7 +339,53 @@ export default function StakeholderTable({ canManage }: { canManage: boolean }) 
                   />
                 </div>
               </div>
-              {hasSearch ? (
+              <div className="w-full sm:w-44">
+                <label
+                  htmlFor="stakeholderKategoriFilter"
+                  className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-primary/50"
+                >
+                  Kategori
+                </label>
+                <select
+                  id="stakeholderKategoriFilter"
+                  value={kategoriFilter}
+                  onChange={(event) =>
+                    handleKategoriChange(event.target.value)
+                  }
+                  aria-label="Filter kategori stakeholder"
+                  className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3 text-xs font-semibold text-primary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
+                >
+                  <option value="">Semua kategori</option>
+                  {STAKEHOLDER_CATEGORIES.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="w-full sm:w-44">
+                <label
+                  htmlFor="stakeholderTypeFilter"
+                  className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-primary/50"
+                >
+                  Jenis
+                </label>
+                <select
+                  id="stakeholderTypeFilter"
+                  value={typeFilter}
+                  onChange={(event) => handleTypeChange(event.target.value)}
+                  aria-label="Filter jenis stakeholder"
+                  className="h-10 w-full rounded-lg border border-outline/60 bg-white px-3 text-xs font-semibold text-primary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
+                >
+                  <option value="">Semua jenis</option>
+                  {STAKEHOLDER_TYPES.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {hasFilter ? (
                 <button
                   type="button"
                   onClick={handleReset}
@@ -326,7 +398,7 @@ export default function StakeholderTable({ canManage }: { canManage: boolean }) 
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] border-collapse text-xs">
+            <table className="w-full min-w-[1040px] border-collapse text-xs">
               <thead>
                 <tr>
                   <th scope="col" className={`${headerCell} w-16`}>
@@ -334,6 +406,9 @@ export default function StakeholderTable({ canManage }: { canManage: boolean }) 
                   </th>
                   <th scope="col" className={headerCell}>
                     Nama
+                  </th>
+                  <th scope="col" className={headerCell}>
+                    Kategori
                   </th>
                   <th scope="col" className={headerCell}>
                     Jenis
@@ -360,7 +435,7 @@ export default function StakeholderTable({ canManage }: { canManage: boolean }) 
                       colSpan={colSpan}
                       className="px-4 py-10 text-center text-xs font-medium text-primary/60"
                     >
-                      {q !== "" ? (
+                      {hasFilter ? (
                         <>
                           <p className="text-sm font-medium text-primary/70">
                             Tidak ada hasil.
@@ -405,6 +480,17 @@ export default function StakeholderTable({ canManage }: { canManage: boolean }) 
                           className={`${bodyCell} min-w-56 font-semibold text-primary`}
                         >
                           {item.name}
+                        </td>
+                        <td className={`${bodyCell} whitespace-nowrap`}>
+                          {item.kategori ? (
+                            <span
+                              className={`inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${stakeholderCategoryBadgeClass(item.kategori)}`}
+                            >
+                              {stakeholderCategoryDisplay(item)}
+                            </span>
+                          ) : (
+                            <span className="text-primary/50">—</span>
+                          )}
                         </td>
                         <td className={`${bodyCell} whitespace-nowrap`}>
                           <span

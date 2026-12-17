@@ -1,0 +1,7 @@
+ALTER TABLE "stakeholder" DROP CONSTRAINT "stakeholder_contact_person_check";--> statement-breakpoint
+ALTER TABLE "stakeholder" ADD COLUMN "kategori" text;--> statement-breakpoint
+ALTER TABLE "stakeholder" ADD COLUMN "kategori_lain" text;--> statement-breakpoint
+ALTER TABLE "stakeholder" ADD CONSTRAINT "stakeholder_kategori_check" CHECK ("stakeholder"."kategori" is null or "stakeholder"."kategori" in ('Struktur','MEP','Arsitektur','Geotech','Other'));--> statement-breakpoint
+ALTER TABLE "stakeholder" ADD CONSTRAINT "stakeholder_kategori_lain_check" CHECK ("stakeholder"."kategori_lain" is null or length(btrim("stakeholder"."kategori_lain")) between 1 and 200);--> statement-breakpoint
+ALTER TABLE "stakeholder" ADD CONSTRAINT "stakeholder_kategori_integrity_check" CHECK (("stakeholder"."kategori" is null and "stakeholder"."kategori_lain" is null) or ("stakeholder"."kategori" in ('Struktur','MEP','Arsitektur','Geotech') and "stakeholder"."kategori_lain" is null) or ("stakeholder"."kategori" = 'Other' and "stakeholder"."kategori_lain" is not null));--> statement-breakpoint
+ALTER TABLE "stakeholder" ADD CONSTRAINT "stakeholder_contact_person_check" CHECK (length(btrim("stakeholder"."contact_person")) between 1 and 5000);

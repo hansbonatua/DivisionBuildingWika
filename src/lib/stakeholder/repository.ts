@@ -19,6 +19,8 @@ export type StakeholderRow = {
   type: string;
   contactPerson: string;
   portfolioUrl: string;
+  kategori: string | null;
+  kategoriLain: string | null;
   createdById: string;
   updatedById: string | null;
   createdAt: Date;
@@ -30,6 +32,8 @@ export type StakeholderInsert = {
   type: string;
   contactPerson: string;
   portfolioUrl: string;
+  kategori: string;
+  kategoriLain: string | null;
   createdBy: string;
 };
 
@@ -38,11 +42,18 @@ export type StakeholderUpdate = {
   type: string;
   contactPerson: string;
   portfolioUrl: string;
+  kategori: string;
+  kategoriLain: string | null;
   updatedBy: string;
 };
 
-export type StakeholderListParams = {
+export type StakeholderFilterParams = {
   search?: string;
+  kategori?: string;
+  type?: string;
+};
+
+export type StakeholderListParams = StakeholderFilterParams & {
   limit: number;
   offset: number;
 };
@@ -53,6 +64,8 @@ const stakeholderColumns = {
   type: stakeholder.type,
   contactPerson: stakeholder.contactPerson,
   portfolioUrl: stakeholder.portfolioUrl,
+  kategori: stakeholder.kategori,
+  kategoriLain: stakeholder.kategoriLain,
   createdById: stakeholder.createdBy,
   updatedById: stakeholder.updatedBy,
   createdAt: stakeholder.createdAt,
@@ -63,11 +76,16 @@ function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
-function stakeholderFilter(params: { search?: string }) {
+function stakeholderFilter(params: StakeholderFilterParams) {
   const term = params.search?.trim();
-  return term
-    ? ilike(stakeholder.name, `%${escapeLikePattern(term)}%`)
-    : undefined;
+  const conditions = [
+    term
+      ? ilike(stakeholder.name, `%${escapeLikePattern(term)}%`)
+      : undefined,
+    params.kategori ? eq(stakeholder.kategori, params.kategori) : undefined,
+    params.type ? eq(stakeholder.type, params.type) : undefined,
+  ].filter((condition) => condition !== undefined);
+  return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
 export async function listStakeholderRows(
@@ -84,7 +102,7 @@ export async function listStakeholderRows(
 }
 
 export async function countStakeholderRows(
-  params: { search?: string },
+  params: StakeholderFilterParams,
   db: StakeholderDb = dbOrDefault(),
 ): Promise<number> {
   const rows = await db

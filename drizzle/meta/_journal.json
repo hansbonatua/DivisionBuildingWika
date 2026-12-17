@@ -267,6 +267,13 @@
       "when": 1797387827162,
       "tag": "0037_stakeholder",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797477147207,
+      "tag": "0038_stakeholder_kategori",
+      "breakpoints": true
     }
   ]
 }

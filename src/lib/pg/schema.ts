@@ -2201,6 +2201,8 @@ export const stakeholder = pgTable(
     type: text("type").notNull(),
     contactPerson: text("contact_person").notNull(),
     portfolioUrl: text("portfolio_url").notNull(),
+    kategori: text("kategori"),
+    kategoriLain: text("kategori_lain"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => users.id, { onDelete: "no action" }),
@@ -2228,7 +2230,19 @@ export const stakeholder = pgTable(
     ),
     check(
       "stakeholder_contact_person_check",
-      sql`length(btrim(${table.contactPerson})) between 1 and 500`,
+      sql`length(btrim(${table.contactPerson})) between 1 and 5000`,
+    ),
+    check(
+      "stakeholder_kategori_check",
+      sql`${table.kategori} is null or ${table.kategori} in ('Struktur','MEP','Arsitektur','Geotech','Other')`,
+    ),
+    check(
+      "stakeholder_kategori_lain_check",
+      sql`${table.kategoriLain} is null or length(btrim(${table.kategoriLain})) between 1 and 200`,
+    ),
+    check(
+      "stakeholder_kategori_integrity_check",
+      sql`(${table.kategori} is null and ${table.kategoriLain} is null) or (${table.kategori} in ('Struktur','MEP','Arsitektur','Geotech') and ${table.kategoriLain} is null) or (${table.kategori} = 'Other' and ${table.kategoriLain} is not null)`,
     ),
     check(
       "stakeholder_portfolio_url_check",

@@ -14,7 +14,7 @@ import {
   validationErrorResponse,
 } from "./_helpers";
 
-// GET /api/stakeholder?q=&page=
+// GET /api/stakeholder?q=&kategori=&type=&page=
 export async function GET(request: Request) {
   try {
     const actor = await getActor();
@@ -22,6 +22,8 @@ export async function GET(request: Request) {
 
     const parsed = stakeholderListQuerySchema.safeParse({
       q: params.get("q")?.trim() || undefined,
+      kategori: params.get("kategori")?.trim() || undefined,
+      type: params.get("type")?.trim() || undefined,
       page: params.get("page") ?? undefined,
     });
     if (!parsed.success) {

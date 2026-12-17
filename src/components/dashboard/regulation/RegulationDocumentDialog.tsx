@@ -307,12 +307,17 @@ export default function RegulationDocumentDialog({
       ? "Mengunggah..."
       : phase === "saving"
         ? "Memverifikasi..."
-        : editing
-          ? pendingFile
-            ? "Upload & Simpan Perubahan"
-            : "Simpan Perubahan"
-          : "Upload & Simpan";
-  const submitDisabled = busy || (!editing && pendingFile === null);
+                  : editing
+            ? pendingFile
+              ? "Upload & Simpan Perubahan"
+              : "Simpan Perubahan"
+            : formSourceType === "link"
+              ? "Simpan"
+              : "Upload & Simpan";
+  const needsFile =
+    formSourceType === "upload" &&
+    (!editing || record?.source_type === "link" || record?.file_name === null);
+  const submitDisabled = busy || (needsFile && pendingFile === null);
 
   return (
     <RegulationDialogShell

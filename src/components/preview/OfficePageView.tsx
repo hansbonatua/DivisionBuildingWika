@@ -11,7 +11,7 @@ import type { Presentation } from "@web-ppt/core";
 //
 // A 5 MB ceiling keeps a large deck or workbook from freezing the tab.
 
-const MAX_PREVIEW_BYTES = 5 * 1024 * 1024;
+const MAX_PREVIEW_BYTES = 50 * 1024 * 1024;
 
 const TOO_LARGE_MESSAGE =
   "File terlalu besar untuk di-preview, silakan unduh.";
@@ -203,7 +203,7 @@ export default function OfficePageView({
       {status === "too-large" ? (
         <StatusCard
           title="File terlalu besar"
-          message={`${TOO_LARGE_MESSAGE} Batas pratinjau adalah 5 MB.`}
+          message={`${TOO_LARGE_MESSAGE} Batas pratinjau adalah 50 MB.`}
         />
       ) : null}
       {status === "unsupported" ? (

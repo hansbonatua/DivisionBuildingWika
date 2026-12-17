@@ -11,3 +11,13 @@ export const STAKEHOLDER_TYPES = [
 ] as const;
 
 export type StakeholderType = (typeof STAKEHOLDER_TYPES)[number];
+
+export const STAKEHOLDER_CATEGORIES = [
+  "Struktur",
+  "MEP",
+  "Arsitektur",
+  "Geotech",
+  "Other",
+] as const;
+
+export type StakeholderCategory = (typeof STAKEHOLDER_CATEGORIES)[number];
