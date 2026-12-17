@@ -54,9 +54,10 @@ export type UpdateProjectEsgAssessmentInput = z.infer<
   typeof updateProjectEsgAssessmentSchema
 >;
 
-// `status: null` clears the cell; only Complete/Half are accepted otherwise.
+// `status: null` clears the cell; only Complete/Half/BAST 1 are accepted
+// otherwise.
 export const esgMonthStatusField = z
-  .enum(ESG_MONTH_STATUSES, "Status harus Complete atau Half")
+  .enum(ESG_MONTH_STATUSES, "Status harus Complete, Half, atau BAST 1")
   .nullable();
 
 export const patchProjectEsgMonthSchema = z

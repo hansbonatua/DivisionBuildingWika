@@ -5,6 +5,164 @@ Dokumentasi audit repository ada di `docs/audit/`; dokumen ini mencatat **peruba
 
 ---
 
+## DL-2026-12-17-05 — P8 Akumulatif (pass 17 Desember 2026): Sinkronisasi Dokumentasi Governance K/L/M/N + Status Migrasi
+
+| Field | Nilai |
+|---|---|
+| Feature ID | lintas modul (dokumentasi) |
+| Tanggal | 17 Desember 2026 |
+| Status | **DOKUMENTASI** — hanya memperbarui 3 dokumen governance (`docs/development/{CURRENT_PROJECT_STATE,DEVELOPMENT_MASTER_LOG,FEATURE_REGISTER}.md`); tidak mengubah kode, DB, migration, atau konfigurasi |
+| Commit | **belum di-commit**; HEAD `6a0667a` — `refactor(stakeholder, Regulation):fix pdf and add a fillter ect` (Owner; memuat K/L/M) |
+| Branch | `main` |
+| Migration | 40 file (`0000`–`0039`), journal 40 entry; `0033`–`0038` APPLIED di lokal (konfirmasi Owner, 16 Des 2026); `0039_esg_bast1_status` **BELUM APPLIED**; status produksi `0036` perlu verifikasi lanjutan, produksi `0033`–`0035`, `0037`, `0038` belum dikonfirmasi |
+
+### Konteks
+Permintaan Owner: P8 Akumulatif — sinkronkan 3 dokumen governance agar mencerminkan empat pekerjaan terbaru (K fix Regulation link, L perbaikan preview, M revisi Stakeholder, N status BAST 1 ESG) plus status APPLIED migrasi. Hanya dokumen; tidak ada perubahan kode.
+
+### Temuan audit (diverifikasi dari output aktual)
+- **HEAD aktual `6a0667a`**; working tree hanya berisi perubahan N (BAST 1 ESG): modified `src/lib/pg/schema.ts`, `src/lib/esg-assessment/{constants,schema,service}.ts`, `src/app/api/green-building-esg/esg-assessments/[id]/months/[month]/route.ts`, `src/components/dashboard/green-building-esg/{EsgTable.tsx,api-error.ts}`, `drizzle/meta/_journal.json`; untracked `drizzle/0039_esg_bast1_status.sql`, `drizzle/meta/0039_snapshot.json`, `src/lib/esg-assessment/schema.test.ts`; plus 3 dokumen governance modified.
+- Angka aktual: `npm test` **410/410 PASS**, 83 suite, 67 file test, 0 fail; migration **40 file** (`0000`–`0039`) + journal **40 entry**; tabel PostgreSQL **39**; permission RBAC **46**; route API **113**; halaman `page.tsx` **76** (74 di dashboard); komponen `.tsx` **275**; item folder dashboard **25**.
+- K/L/M sudah di `6a0667a`; N belum di-commit. `0038_stakeholder_kategori` APPLIED di lokal; `0039_esg_bast1_status` BELUM APPLIED.
+
+### Sinkronisasi dokumentasi (pass ini)
+- **`CURRENT_PROJECT_STATE.md`** — metadata (17 Des 2026, HEAD `6a0667a`, working tree N, migration 40 file/40 entry + status APPLIED apa adanya, test 410/410 83 suite 67 file, build PASS); ringkasan eksekutif K/L/M/N; skala kode; §2.2 baris Stakeholder (revisi M), Standard & Regulation (fix K), Penilaian ESG (status N); §3.1–§3.3 `0038`/`0039` + tetap 39 tabel; §4 test/eslint/build aktual; TD-03 butir (k)–(n); §7 baris riwayat K/L/M/N + pass P8; §8 working tree N; §9 verifikasi pasca-login K/L/M/N + status APPLIED `0038`/`0039` + status produksi `0036`.
+- **`FEATURE_REGISTER.md`** — tanggal revisi 17 Des 2026; `ENT-REGULATION` (fix K), `ENT-ESG` (status BAST 1), `ENT-STAKEHOLDER` (revisi M + migration `0038`); catatan perbaikan preview (L) pada entri terkait + detail §7; angka test pada entri yang disentuh disinkronkan ke 410/410, 83 suite.
+- **`DEVELOPMENT_MASTER_LOG.md`** — entri ini (`-05`) + `-04` (N BAST 1), `-03` (M Stakeholder), `-02` (L preview), `-01` (K Regulation link). Entri sebelumnya tidak diduplikasi.
+
+### Verifikasi
+| Pemeriksaan | Hasil | Sumber |
+|---|---|---|
+| `npm test` | **410/410 PASS**, 83 suite, 67 file, 0 fail | Freebuff |
+| `git rev-parse --short HEAD` | `6a0667a` | Freebuff |
+| `git status --short` | 8 file kode N + `drizzle/meta/_journal.json`, 2 file migration 0039 baru, 1 test baru, + 3 dokumen governance | Freebuff |
+| Migration / journal | 40 file (`0000`–`0039`) / 40 entry | `drizzle/` + `drizzle/meta/_journal.json` |
+| Tabel / permission | 39 tabel / 46 permission | `src/lib/pg/schema.ts` / `src/lib/auth/permissions.ts` |
+| `git diff --check` | PASS (exit 0) | Freebuff |
+| Perubahan kode | **tidak ada** — hanya 3 file `docs/development/*.md` pada pass ini | `git status --short` |
+
+### Pending
+- Verifikasi visual/runtime pasca-login Owner untuk K, L, M, N tetap menunggu (TD-03).
+- Migration `0039_esg_bast1_status` BELUM APPLIED; status produksi `0036` perlu verifikasi lanjutan; status produksi `0033`–`0035`, `0037`, `0038` belum dikonfirmasi.
+- Perubahan N (BAST 1 ESG) dan pass dokumen ini belum di-commit dan belum di-push.
+- 7 masalah ESLint pre-existing (`GreenBuilding.tsx`, `green-building/[id]/edit/page.tsx`) tetap ada (TD-14).
+
+---
+
+## DL-2026-12-17-04 — Status "BAST 1" di Penilaian ESG (Database Green Building & ESG)
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-ESG` |
+| Tanggal | 17 Desember 2026 |
+| Status | **SELESAI IMPLEMENTASI — verifikasi visual pasca-login pending (TD-03)**; tsc/eslint/test 410/410/build PASS |
+| Commit | **belum di-commit**; HEAD `6a0667a` |
+| Branch | `main` |
+| Migration | `0039_esg_bast1_status` — file SQL + snapshot + journal idx 39; **BELUM APPLIED** (hanya dibuat offline via `drizzle-kit generate`) |
+
+### Konteks & keputusan
+Permintaan Owner: tambah satu opsi status "BAST 1" (warna hitam `border-black bg-black text-white`) di Penilaian ESG; Complete dan Half tidak diubah; tidak ada filter status baru; data lama tidak diubah; SASAA tidak disentuh; counter `completed_months`/`half_months` tidak ditambah field baru.
+
+### Implementasi (file)
+- `src/lib/esg-assessment/constants.ts` — `ESG_MONTH_STATUSES = ["Complete", "Half", "BAST 1"]`; `isEsgMonthStatus` otomatis mendukung.
+- `src/lib/pg/schema.ts` — 12 CHECK `pea_month_N_status_check` → `in ('Complete','Half','BAST 1')`.
+- `drizzle/0039_esg_bast1_status.sql` + `drizzle/meta/0039_snapshot.json` + `drizzle/meta/_journal.json` (idx 39, when 1797499104188) — 12 DROP + 12 ADD constraint.
+- `src/lib/esg-assessment/schema.ts` — pesan enum "Status harus Complete, Half, atau BAST 1".
+- `src/lib/esg-assessment/service.ts` — `toMonthCell` meloloskan `"BAST 1"`; counter tidak diubah.
+- `src/app/api/green-building-esg/esg-assessments/[id]/months/[month]/route.ts` — komentar body menyebut BAST 1.
+- `src/components/dashboard/green-building-esg/EsgTable.tsx` — opsi `BAST 1` + kelas hitam.
+- `src/components/dashboard/green-building-esg/api-error.ts` — `isEsgMonthCell` mengizinkan `"BAST 1"`.
+- `src/lib/esg-assessment/schema.test.ts` (baru, 3 test).
+- Tidak diubah: SASAA, `EsgFormDialog.tsx`, `EsgPage.tsx`, `EsgDeleteDialog.tsx`, `types.ts` (re-export `EsgMonthStatus`).
+
+### Verifikasi
+| Pemeriksaan | Hasil |
+|---|---|
+| `npx tsc --noEmit` | PASS (exit 0) |
+| `npx eslint` 8 file scope | PASS (exit 0) |
+| `npm test` | **410/410 PASS**, 83 suite, 67 file (naik dari 407/407, 82 suite) |
+| `git diff --check` | PASS (exit 0) |
+| `npm run build` | PASS (exit 0) |
+
+### Pending
+Verifikasi visual pasca-login: dropdown 4 opsi, BAST 1 tampil hitam dan tersimpan (`month_N_status = 'BAST 1'`), Complete/Half/kosong tetap, data lama normal, refresh, chart SASAA tidak error. Butuh migration `0039` APPLIED. Masuk TD-03.
+
+---
+
+## DL-2026-12-17-03 — Revisi Modul Stakeholder: Kategori, Filter, Contact Textarea, Urutan Kolom
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-STAKEHOLDER` |
+| Tanggal | 17 Desember 2026 |
+| Status | **SELESAI IMPLEMENTASI — verifikasi visual pasca-login pending (TD-03)**; test 407/82 saat selesai; sudah di `6a0667a` |
+| Commit | `6a0667a` (Owner) |
+| Branch | `main` |
+| Migration | `0038_stakeholder_kategori` — `ADD COLUMN kategori` + `kategori_lain` nullable + 3 CHECK baru; `DROP/ADD CHECK` `contact_person` 1–5000; **APPLIED di lokal** (konfirmasi Owner, 16 Des 2026); status produksi belum dikonfirmasi |
+
+### Konteks & keputusan
+Revisi modul Stakeholder: kategori wajib di form/Zod (nullable di DB; 5 nilai: Struktur, MEP, Arsitektur, Geotech, Other), `kategori_lain` wajib hanya untuk Other (maks 200, selain Other null); data lama kategori NULL tidak di-backfill dan tampil "—"; Contact Person maks 500 → 5000 dengan textarea multi-baris (newline internal dipertahankan, trim hanya leading/trailing); filter baru `kategori` + `jenis` (= field API `type`) server-side AND dengan `q`, Reset mengosongkan semua + `setPage(1)`; urutan kolom No | Nama | Kategori | Jenis | Contact Person | Portofolio | Aksi.
+
+### Implementasi (file)
+`src/lib/stakeholder/{constants,schema,repository,service}.ts`, `src/lib/pg/schema.ts`, `drizzle/0038_stakeholder_kategori.sql` + snapshot + journal idx 38, `src/app/api/stakeholder/route.ts`, `src/components/dashboard/stakeholder/{stakeholder-types,StakeholderTable,StakeholderEditor}.tsx`, `src/lib/stakeholder/schema.test.ts`. Badge Kategori: Struktur indigo, MEP amber, Arsitektur rose, Geotech teal, Other slate; fallback slate; Other menampilkan `kategori_lain`; NULL → "—" polos tanpa badge. Editor: placeholder "Pilih kategori", opsi Other berlabel "Other (isi kategori lainnya)", input "Kategori lainnya" hanya saat Other, PATCH full.
+
+### Verifikasi
+`npx tsc --noEmit` PASS; `npx eslint` file scope PASS; `npm test` **407/407 PASS, 82 suite** saat selesai; `git diff --check` PASS; `npm run build` PASS. Test schema baru: kategori wajib, 5 nilai valid, Other wajib `kategori_lain`, non-Other menolak `kategori_lain`, contact 5000 + newline, filter query; test contact 501→5001.
+
+### Pending
+Verifikasi visual pasca-login Owner (kolom/badge/filter/textarea/urutan kolom/form) masuk TD-03. Status produksi migration `0038`.
+
+---
+
+## DL-2026-12-17-02 — Perbaikan Preview Dokumen: Office 50 MB, `.ppt` Legacy, Aset WASM/ICC PDF.js
+
+| Field | Nilai |
+|---|---|
+| Feature ID | preview dokumen (lintas modul) |
+| Tanggal | 17 Desember 2026 |
+| Status | **SELESAI IMPLEMENTASI — verifikasi browser belum dijalankan (TD-03)**; sudah di `6a0667a` |
+| Commit | `6a0667a` (Owner) |
+
+### Konteks & temuan
+Tiga penyebab preview gagal: (1) batas Office 5 MB terlalu kecil; (2) `.ppt` legacy adalah CFB, sedangkan `@web-ppt/core` hanya untuk PPTX/ZIP sehingga gagal parse; (3) PDF dengan gambar JPEG2000/JBIG2 gagal karena aset WASM dan ICC PDF.js belum tersedia.
+
+### Perbaikan (file)
+- `src/components/preview/OfficePageView.tsx` — `MAX_PREVIEW_BYTES` 5 MB → 50 MB; pesan "Batas pratinjau adalah 50 MB.".
+- `src/components/preview/file-type.ts` — `.ppt` → `unsupported`; `.pptx` tetap `ppt`.
+- `public/pdfjs/wasm/` — disalin dari `node_modules/pdfjs-dist/wasm/` (15 file: 4 wasm + 2 fallback JS + 8 LICENSE + helper JS); `public/pdfjs/iccs/` — 2 file. `pdf.worker.min.mjs`, `standard_fonts/`, LICENSE_FOXIT, LICENSE_LIBERATION tidak disentuh.
+- `src/components/preview/DocumentPreviewDialog.tsx` — `wasmUrl: "/pdfjs/wasm/"` dan `iccUrl: "/pdfjs/iccs/"` di `pdfjs.getDocument(...)` (`iccUrl` tersedia di pdfjs-dist 6.5.438).
+- Test baru `src/components/preview/file-type.test.ts` (7 test).
+- Preview + watermark NIP existing tidak diubah.
+
+### Verifikasi
+TypeScript, ESLint, `npm test`, `git diff --check`, `npm run build` PASS saat selesai (test 407/82 sebelum test ESG). Tujuan: Word/Excel/PPT > 5 MB tidak lagi gagal preview; `.ppt` legacy memberi pesan ramah "Preview tidak tersedia"; PDF JPEG2000/JBIG2 dapat dirender.
+
+### Pending
+Verifikasi manual browser (file > 5 MB, `.ppt` legacy, PDF JPEG2000/JBIG2) belum dijalankan (TD-03).
+
+---
+
+## DL-2026-12-17-01 — Fix Bug Regulation Link: Tombol Simpan Disabled di Mode Tambah + Link
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-REGULATION` |
+| Tanggal | 17 Desember 2026 |
+| Status | **SELESAI IMPLEMENTASI — verifikasi visual pasca-login pending (TD-03)**; sudah di `6a0667a` |
+| Commit | `6a0667a` (Owner) |
+
+### Konteks & root cause
+Di `src/components/dashboard/regulation/RegulationDocumentDialog.tsx`, `submitDisabled = busy || (!editing && pendingFile === null)` mengunci tombol Simpan pada mode Tambah dengan sumber Link karena `pendingFile` selalu `null` di mode Link.
+
+### Perbaikan
+- `submitDisabled = busy || (needsFile && pendingFile === null)` dengan `needsFile = formSourceType === "upload" && (!editing || record?.source_type === "link" || record?.file_name === null)`.
+- Label tombol mode Link create → "Simpan".
+- Tanpa perubahan Zod/service/API/DB. Test tetap 397 saat fix (sebelum test Stakeholder/preview/ESG ditambahkan).
+
+### Verifikasi & pending
+Static check + test 397 PASS saat fix; sudah di `6a0667a`. Verifikasi visual pasca-login Owner (mode Tambah + Link, label "Simpan", mode upload) masuk TD-03.
+
+---
+
 ## DL-2026-12-16-02 — P8 Akumulatif (pass 16 Desember 2026): Sinkronisasi Dokumentasi Governance A–J + Status APPLIED `0036`/`0037`
 
 | Field | Nilai |

@@ -107,7 +107,8 @@ function isEsgMonthCell(value: unknown): boolean {
     typeof cell.month === "number" &&
     (cell.status === null ||
       cell.status === "Complete" ||
-      cell.status === "Half")
+      cell.status === "Half" ||
+      cell.status === "BAST 1")
   );
 }
 

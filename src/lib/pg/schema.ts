@@ -1702,7 +1702,8 @@ export type NewPgProjectGreenCertificate = typeof projectGreenCertificates.$infe
 //
 // One row is one project's ESG assessment for one year. The twelve monthly
 // statuses are fixed columns instead of a pivot table because the grid is
-// always twelve months and only three values exist: NULL, 'Complete', 'Half'.
+// always twelve months and only four values exist: NULL, 'Complete', 'Half',
+// 'BAST 1'.
 //
 // `year` is a SNAPSHOT of master_projects.year taken by the service on create
 // (and re-snapshotted when the project changes), so a later Master Project
@@ -1746,51 +1747,51 @@ export const projectEsgAssessments = pgTable(
     check("pea_year_check", sql`${table.year} between 2000 and 2100`),
     check(
       "pea_month_1_status_check",
-      sql`${table.month1Status} is null or ${table.month1Status} in ('Complete','Half')`,
+      sql`${table.month1Status} is null or ${table.month1Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_month_2_status_check",
-      sql`${table.month2Status} is null or ${table.month2Status} in ('Complete','Half')`,
+      sql`${table.month2Status} is null or ${table.month2Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_month_3_status_check",
-      sql`${table.month3Status} is null or ${table.month3Status} in ('Complete','Half')`,
+      sql`${table.month3Status} is null or ${table.month3Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_month_4_status_check",
-      sql`${table.month4Status} is null or ${table.month4Status} in ('Complete','Half')`,
+      sql`${table.month4Status} is null or ${table.month4Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_month_5_status_check",
-      sql`${table.month5Status} is null or ${table.month5Status} in ('Complete','Half')`,
+      sql`${table.month5Status} is null or ${table.month5Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_month_6_status_check",
-      sql`${table.month6Status} is null or ${table.month6Status} in ('Complete','Half')`,
+      sql`${table.month6Status} is null or ${table.month6Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_month_7_status_check",
-      sql`${table.month7Status} is null or ${table.month7Status} in ('Complete','Half')`,
+      sql`${table.month7Status} is null or ${table.month7Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_month_8_status_check",
-      sql`${table.month8Status} is null or ${table.month8Status} in ('Complete','Half')`,
+      sql`${table.month8Status} is null or ${table.month8Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_month_9_status_check",
-      sql`${table.month9Status} is null or ${table.month9Status} in ('Complete','Half')`,
+      sql`${table.month9Status} is null or ${table.month9Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_month_10_status_check",
-      sql`${table.month10Status} is null or ${table.month10Status} in ('Complete','Half')`,
+      sql`${table.month10Status} is null or ${table.month10Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_month_11_status_check",
-      sql`${table.month11Status} is null or ${table.month11Status} in ('Complete','Half')`,
+      sql`${table.month11Status} is null or ${table.month11Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_month_12_status_check",
-      sql`${table.month12Status} is null or ${table.month12Status} in ('Complete','Half')`,
+      sql`${table.month12Status} is null or ${table.month12Status} in ('Complete','Half','BAST 1')`,
     ),
     check(
       "pea_documentation_check",

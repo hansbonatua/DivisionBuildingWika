@@ -26,6 +26,9 @@ function selectClass(status: EsgMonthStatus | null): string {
   if (status === "Half") {
     return `${selectBase} border-amber-300 bg-amber-100 text-amber-800`;
   }
+  if (status === "BAST 1") {
+    return `${selectBase} border-black bg-black text-white`;
+  }
   return `${selectBase} border-transparent bg-white text-slate-700 hover:border-slate-200`;
 }
 
@@ -199,6 +202,7 @@ export default function EsgTable({
                             <option value="">{"\u00a0"}</option>
                             <option value="Complete">Complete</option>
                             <option value="Half">Half</option>
+                            <option value="BAST 1">BAST 1</option>
                           </select>
                           {saving ? (
                             <span className="pointer-events-none absolute inset-0 flex items-center justify-center">

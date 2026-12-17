@@ -90,7 +90,10 @@ function toMonthCell(
 ): EsgMonthCellDto {
   return {
     month,
-    status: status === "Complete" || status === "Half" ? status : null,
+    status:
+      status === "Complete" || status === "Half" || status === "BAST 1"
+        ? status
+        : null,
   };
 }
 

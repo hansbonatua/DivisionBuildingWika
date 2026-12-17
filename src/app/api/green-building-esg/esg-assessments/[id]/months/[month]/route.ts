@@ -14,7 +14,7 @@ type RouteContext = { params: Promise<{ id: string; month: string }> };
 const MONTH_SEGMENT_RE = /^(?:[1-9]|1[0-2])$/;
 
 // PATCH /api/green-building-esg/esg-assessments/{id}/months/{month}
-// Body: { "status": "Complete" | "Half" | null }. Returns the complete DTO so
+// Body: { "status": "Complete" | "Half" | "BAST 1" | null }. Returns the complete DTO so
 // the grid can reconcile its month list and counters without refetching.
 export async function PATCH(request: Request, context: RouteContext) {
   try {

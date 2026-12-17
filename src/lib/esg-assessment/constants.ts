@@ -1,10 +1,10 @@
 // Domain constants for Penilaian ESG.
 //
-// A month cell has exactly three states: empty (NULL), "Complete", or "Half".
-// The arrays below feed Zod and must stay in sync with the database CHECK
-// constraints on `project_esg_assessments.month_*_status`.
+// A month cell is empty (NULL) or one of the statuses below: "Complete",
+// "Half", or "BAST 1". The arrays below feed Zod and must stay in sync with
+// the database CHECK constraints on `project_esg_assessments.month_*_status`.
 
-export const ESG_MONTH_STATUSES = ["Complete", "Half"] as const;
+export const ESG_MONTH_STATUSES = ["Complete", "Half", "BAST 1"] as const;
 export type EsgMonthStatus = (typeof ESG_MONTH_STATUSES)[number];
 
 export const ESG_MONTH_COUNT = 12;
