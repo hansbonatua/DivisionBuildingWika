@@ -5,6 +5,72 @@ Dokumentasi audit repository ada di `docs/audit/`; dokumen ini mencatat **peruba
 
 ---
 
+## DL-2026-12-18-02 — Filter Tahun Proyek (dari Master Project) di Engineering Database (Semua 6 Kategori) + P8 Akumulatif Sinkronisasi Governance
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-ENGDB` |
+| Tanggal | 18 Desember 2026 |
+| Status | **SELESAI IMPLEMENTASI — verifikasi visual pasca-login pending (TD-03)**; tsc/eslint/test 422/422/build PASS; **sudah di-commit & di-push** (`e779eee`); sinkronisasi 3 dokumen governance (P8 Akumulatif) |
+| Commit | **`e779eee`** — `refactor(engDB) : add year filter` (sudah di-push ke `main`) |
+| Branch | `main` |
+| Migration | **tidak ada migration** — 40 file (`0000`–`0039`) + journal 40 entry tetap; `0039_esg_bast1_status` masih **BELUM APPLIED** (belum ada konfirmasi migrate); `0038` APPLIED di lokal (konfirmasi Owner sebelumnya); status produksi `0036` perlu verifikasi lanjutan |
+
+### Konteks
+Permintaan Owner: menambahkan filter tahun proyek di halaman kategori Engineering Database untuk semua 6 kategori. Sumber tahun dari `master_projects.year` (join existing), server-side, kombinasi AND dengan search `q`, tombol Reset, tanpa migration, tanpa permission baru, tanpa perubahan sidebar, tanpa perubahan DTO/kolom tabel.
+
+### Temuan audit (diverifikasi dari output aktual)
+- `engineering_database_entries` sudah punya FK `project_id` uuid NOT NULL → `master_projects.id` (`ON DELETE RESTRICT`) + index `project_id` dan `(category, project_id)`; tidak ada kolom tahun di entries.
+- `master_projects.year` integer NOT NULL, CHECK 2000–2100, index `master_projects_year_idx`; sudah ada `innerJoin(masterProjects)` di repository Eng DB.
+- List saat ini (`listEngineeringDatabaseEntryRows`) hanya filter `category` + `q`; tanpa count/pagination; response `{ data }` tanpa meta.
+- Zod `engineeringDatabaseListQuerySchema` tidak `.strict()`, hanya `category` + `q`; belum ada `project_year`.
+- UI halaman kategori hanya input search (debounce 300 ms), tanpa dropdown/tombol Reset; counter `{rows.length} entri`.
+- Test Eng DB hanya `engineeringDatabaseMonitoring.test.ts` (4 test, tidak terpengaruh); belum ada test schema/filter Eng DB.
+- Pola acuan: Master Project (`listMasterProjectYears()`, `z.coerce.number().int().min(2000).max(2100)`, `meta.available_years`); PDOC (`project_year`, `listProjectYears()`).
+
+### Keputusan
+- Param query `project_year` opsional (int 2000–2100) — konvensi PDOC, tidak konflik.
+- Field meta `available_years` di-scope ke kategori (hanya tahun yang punya entri di kategori itu), urut desc; response `{ data, meta: { available_years } }` additive dari `{ data }`.
+- Kombinasi AND: `category` (wajib) + `q` (opsional) + `project_year` (opsional).
+- Schema list query tetap non-strict (param asing diabaikan); DTO item dan kolom tabel tidak berubah; tanpa permission baru (reuse `ENGINEERING_DATABASE_VIEW`); sidebar tidak berubah; tanpa migration.
+- UI: dropdown "Tahun" (opsi "Semua tahun" + daftar dari `meta.available_years`), tombol Reset, empty state dibedakan (filter aktif vs kosong).
+
+### Implementasi (file)
+- `src/lib/engineering-database/schema.ts` — tambah `project_year` di `engineeringDatabaseListQuerySchema`.
+- `src/lib/engineering-database/repository.ts` — `listEngineeringDatabaseEntryRows(category, q?, projectYear?)` dengan `eq(masterProjects.year, projectYear)` digabung AND; fungsi baru `listEngineeringDatabaseEntryYears(category)` (distinct `master_projects.year` via join + filter category, desc); `entryColumns` dan query lain tidak diubah.
+- `src/lib/engineering-database/service.ts` — `listEngineeringDatabaseEntries(actor, category, query?: { q?: string; projectYear?: number })` → `{ items, availableYears }` via `Promise.all`; `toItem` tidak diubah.
+- `src/app/api/engineering-database/route.ts` — GET membaca `project_year` (`trim() || undefined`), response `{ data, meta: { available_years } }`; endpoint lain tidak diubah.
+- `src/components/dashboard/engineering-database/EngineeringDatabaseCategoryPage.tsx` — state `yearFilter` + `availableYears`; `listEndpoint` mengirim `project_year`; dropdown "Tahun"; tombol Reset; empty state "Tidak ada proyek yang cocok dengan filter."; counter, debounce, tombol Monitoring/Tambah tidak diubah.
+- `src/lib/engineering-database/schema.test.ts` (baru) — 8 test (`node:test`): category valid/invalid, project_year opsional/coerce/batas 2000 & 2100/di luar rentang/non-angka, q ≤ 200, param asing diabaikan.
+- Pemanggil `listEngineeringDatabaseEntries`: hanya route GET list; tidak ada pemanggil lain yang perlu disesuaikan.
+
+### Verifikasi
+| Pemeriksaan | Hasil | Sumber |
+|---|---|---|
+| `npx tsc --noEmit` | PASS (exit 0) | Freebuff |
+| `npx eslint` 6 file scope | PASS (exit 0) | Freebuff |
+| `npm test` | **422/422 PASS**, 85 suite, 69 file, 0 fail (naik dari 414/414, 84 suite) | Freebuff |
+| `git diff --check` | PASS (exit 0) | Freebuff |
+| `npm run build` | PASS (exit 0) | Freebuff |
+| Commit / push | `e779eee` di-push ke `main`; working tree bersih sebelum pass dokumen ini | Freebuff |
+| Migration / journal | 40 file (`0000`–`0039`) / 40 entry (tidak berubah) | `drizzle/` + `drizzle/meta/_journal.json` |
+| Tabel / permission | 39 tabel / 46 permission (tidak berubah) | `src/lib/pg/schema.ts` / `src/lib/auth/permissions.ts` |
+
+### Keputusan teknis kecil
+- Tombol Reset dirender di baris filter (bukan di dalam tabel kosong) karena `EngineeringDatabaseTable.tsx` tidak diubah.
+- `availableYears` selalu diambil dari meta yang di-scope kategori, sehingga opsi tahun tidak hilang saat filter aktif.
+- Test schema tidak memuat kasus `project_year: ""` karena route menormalkan string kosong menjadi `undefined` sebelum parse.
+
+### Catatan risiko (Monitoring BIM, tidak berubah)
+- Dependensi Google Sheets "Publish to web" (data publik, cache/update non-realtime); sheet harus tetap publik dan di bawah batas publish; tautan pubhtml saat ini menampilkan error "data melebihi batas kanvas publish" → perlu re-publish Owner sebelum UAT; CSP belum aktif (TD-01) → saat aktif perlu `frame-src https://docs.google.com`.
+
+### Pending
+- Verifikasi visual pasca-login 4 role: dropdown Tahun, kombinasi q + project_year, Reset, empty state, daftar tahun menyesuaikan kategori, tombol Monitoring/Tambah tidak berubah, response API `{ data, meta: { available_years } }`. Masuk TD-03.
+- Konfirmasi status APPLIED `0039_esg_bast1_status` bila belum; status produksi `0036` masih perlu verifikasi lanjutan.
+- Re-publish sheet Google (Monitoring BIM) oleh Owner; pass dokumen ini belum di-commit dan belum di-push.
+
+---
+
 ## DL-2026-12-18-01 — Tombol "Monitoring" (Iframe Google Sheets) di Engineering Database → BIM + P8 Mini Sinkronisasi Governance
 
 | Field | Nilai |
@@ -12,7 +78,7 @@ Dokumentasi audit repository ada di `docs/audit/`; dokumen ini mencatat **peruba
 | Feature ID | `ENT-ENGDB` |
 | Tanggal | 18 Desember 2026 |
 | Status | **SELESAI IMPLEMENTASI — verifikasi visual pasca-login pending (TD-03)**; tsc/eslint/test 414/414/build PASS; sinkronisasi 3 dokumen governance pada pass yang sama |
-| Commit | **belum di-commit**; HEAD `8e228d0` — `refactor(gbc): add esg new value` (memuat N BAST 1 ESG) |
+| Commit | **`a2890d1`** — `feat(engineering-database): add BIM monitoring iframe page and button; docs: sync governance` (sudah di-push; awalnya dicatat belum di-commit saat entri ini dibuat) |
 | Branch | `main` |
 | Migration | **tidak ada migration** — 40 file (`0000`–`0039`) + journal 40 entry tetap; `0039_esg_bast1_status` masih **BELUM APPLIED** (belum ada konfirmasi migrate); `0038` APPLIED di lokal (konfirmasi Owner sebelumnya) |
 
