@@ -5,6 +5,67 @@ Dokumentasi audit repository ada di `docs/audit/`; dokumen ini mencatat **peruba
 
 ---
 
+## DL-2026-12-18-01 — Tombol "Monitoring" (Iframe Google Sheets) di Engineering Database → BIM + P8 Mini Sinkronisasi Governance
+
+| Field | Nilai |
+|---|---|
+| Feature ID | `ENT-ENGDB` |
+| Tanggal | 18 Desember 2026 |
+| Status | **SELESAI IMPLEMENTASI — verifikasi visual pasca-login pending (TD-03)**; tsc/eslint/test 414/414/build PASS; sinkronisasi 3 dokumen governance pada pass yang sama |
+| Commit | **belum di-commit**; HEAD `8e228d0` — `refactor(gbc): add esg new value` (memuat N BAST 1 ESG) |
+| Branch | `main` |
+| Migration | **tidak ada migration** — 40 file (`0000`–`0039`) + journal 40 entry tetap; `0039_esg_bast1_status` masih **BELUM APPLIED** (belum ada konfirmasi migrate); `0038` APPLIED di lokal (konfirmasi Owner sebelumnya) |
+
+### Konteks
+Permintaan Owner: menampilkan tautan Google Sheets sebagai webview monitoring di Engineering Database → BIM. Metode **iframe murni** dipilih (URL di-hardcode di konstanta; tanpa backend/API/DB, tanpa parameter query tambahan). Tombol "Monitoring" di header halaman BIM sejajar dengan tombol "Tambah BIM"; halaman baru `/dashboard/engineering-database/bim/monitoring` berisi iframe Google Sheets.
+
+### Temuan audit (sebelum implementasi)
+- Engineering Database memakai folder dinamis `src/app/dashboard/engineering-database/[category]/page.tsx` + folder statis `msl/` dan `summary/`; folder statis di level `[category]` valid.
+- Kategori `BIM` memakai key persis `"BIM"` dengan slug `"bim"` → href `/dashboard/engineering-database/bim`; tombol Tambah hanya untuk `canManage` (Admin, Head Office, Project).
+- Permission `ENGINEERING_DATABASE_VIEW` mencakup 4 role kanonik (Admin via super, Head Office, Project, Management) → dipakai ulang; `ENGINEERING_DATABASE_MANAGE` tidak berubah.
+- Sidebar accordion Engineering Databases dibangun dari konstanta kategori — tidak ada item Monitoring dan tidak diubah.
+- Satu-satunya iframe existing ada di halaman sharing BLC (video embed); tidak ada konflik nama `monitoring`/`pubhtml`.
+- Guard view sudah ada di layout `src/app/dashboard/engineering-database/layout.tsx` (`getCurrentUser` + `canViewEngineeringDatabase` → redirect `/dashboard`), termasuk untuk folder statis turunan.
+
+### Keputusan
+- Metode iframe (bukan CSV/API/fetch backend); URL di konstanta tunggal `BIM_MONITORING_URL` di `src/lib/engineering-database/monitoring.ts` (domain `docs.google.com`, publish-to-web `pubhtml`, `gid=711672352&single=true`; tidak dicetak penuh di dokumen).
+- Tombol "Monitoring" hanya dirender saat `category === "BIM"`, untuk semua viewer; urutan di wadah flex kanan header: Monitoring (kiri) lalu Tambah (kanan); kelas Monitoring `bg-secondary hover:bg-primary` + ikon monitor SVG; tombol Tambah tetap `bg-primary` dan tidak diubah.
+- Halaman monitoring berupa server component, mewarisi guard layout Engineering Database (tanpa `layout.tsx` baru), tanpa cek auth tambahan di page.
+- Tanpa migration, tanpa permission baru, tanpa perubahan sidebar, tanpa dependency npm baru, tanpa perubahan `next.config.ts`.
+
+### Implementasi (file)
+- `src/lib/engineering-database/monitoring.ts` (baru) — `export const BIM_MONITORING_URL = "..."` (URL pubhtml persis).
+- `src/app/dashboard/engineering-database/bim/monitoring/page.tsx` (baru) — server component; badge "Core Enterprise • Engineering Databases • BIM"; `<h1>Monitoring BIM</h1>`; deskripsi "Pantau data monitoring BIM melalui Google Sheets."; tombol Kembali → `/dashboard/engineering-database/bim` dan "Buka di Google Sheets" (`target="_blank" rel="noopener noreferrer"`); section `overflow-hidden rounded-xl border border-outline bg-surface shadow-sm` berisi `<iframe src={BIM_MONITORING_URL} title="Monitoring BIM" className="h-[80vh] w-full" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />` tanpa sandbox; teks fallback "Bila data tidak tampil, buka di Google Sheets." + link tab baru.
+- `src/components/dashboard/engineering-database/EngineeringDatabaseCategoryPage.tsx` (diubah) — wadah flex kanan header berisi tombol Monitoring (hanya `category === "BIM"`) di kiri tombol Tambah; perilaku tombol Tambah, tabel, filter, aksi, skeleton tidak diubah.
+- `src/components/dashboard/engineeringDatabaseMonitoring.test.ts` (baru) — 4 test (`node:test` + `node:assert/strict`, pola readFileSync/existsSync): file route ada; page memuat "Monitoring BIM", `BIM_MONITORING_URL`, `referrerPolicy`, `loading="lazy"`, `h-[80vh]`; konstanta memuat domain Google Sheets + `gid=711672352`; komponen memuat label Monitoring + href `/dashboard/engineering-database/bim/monitoring`.
+
+### Verifikasi
+| Pemeriksaan | Hasil | Sumber |
+|---|---|---|
+| `npx tsc --noEmit` | PASS (exit 0) | Freebuff |
+| `npx eslint` 4 file scope | PASS (exit 0) | Freebuff |
+| `npm test` | **414/414 PASS**, 84 suite, 68 file, 0 fail (naik dari 410/410, 83 suite) | Freebuff |
+| `git diff --check` | PASS (exit 0) | Freebuff |
+| `npm run build` | PASS (exit 0); route `/dashboard/engineering-database/bim/monitoring` terbentuk | Freebuff |
+| Migration / journal | 40 file (`0000`–`0039`) / 40 entry (tidak berubah) | `drizzle/` + `drizzle/meta/_journal.json` |
+| Tabel / permission | 39 tabel / 46 permission (tidak berubah) | `src/lib/pg/schema.ts` / `src/lib/auth/permissions.ts` |
+| `git status --short` | hanya 1 file modified + 3 file/folder untracked scope Monitoring (+ 3 dokumen governance pada pass P8 Mini) | Freebuff |
+
+### Catatan teknis / risiko
+- Dependensi eksternal Google Sheets "Publish to web": data bersifat publik; iframe dirender Google; cache/update Google tidak real-time.
+- Sheet harus tetap publik dan di bawah batas publish Google. Tautan pubhtml saat ini menampilkan error Google "data melebihi batas kanvas publish" → **perlu re-publish oleh Owner sebelum UAT** (bukan bug WIBEX).
+- CSP belum dipasang (TD-01); saat CSP diaktifkan nanti perlu `frame-src https://docs.google.com`.
+- Iframe cross-origin tidak dapat dideteksi sukses/gagalnya oleh parent; karena itu ada teks fallback + link "Buka di Google Sheets".
+- P8 Mini (pass ini): hanya 3 dokumen governance `docs/development/*.md` yang diperbarui; tidak ada perubahan kode di luar scope Monitoring.
+
+### Pending
+- Verifikasi visual pasca-login 4 role: tombol Monitoring di halaman BIM (dan tidak ada di kategori lain), halaman monitoring (iframe + tombol Kembali + Buka di Google Sheets), Management melihat Monitoring tanpa Tambah, role tanpa akses Eng DB diarahkan ke `/dashboard`. Masuk TD-03.
+- Re-publish sheet Google oleh Owner.
+- Konfirmasi status APPLIED `0039_esg_bast1_status` bila belum; status produksi `0036` masih perlu verifikasi lanjutan.
+- Kode Monitoring + pass dokumen ini belum di-commit dan belum di-push.
+
+---
+
 ## DL-2026-12-17-05 — P8 Akumulatif (pass 17 Desember 2026): Sinkronisasi Dokumentasi Governance K/L/M/N + Status Migrasi
 
 | Field | Nilai |

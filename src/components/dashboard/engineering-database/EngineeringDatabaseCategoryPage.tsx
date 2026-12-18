@@ -159,28 +159,53 @@ export default function EngineeringDatabaseCategoryPage({
           <h1 className="text-2xl font-bold tracking-tight text-primary">{categoryLabel}</h1>
           <p className="mt-1 max-w-3xl text-base text-primary/70">{subtitle}</p>
         </div>
-        {canManage ? (
-          <Link
-            href={`/dashboard/engineering-database/${categorySlug}/new`}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-white shadow-md transition-all duration-150 hover:bg-secondary"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {category === "BIM" ? (
+            <Link
+              href="/dashboard/engineering-database/bim/monitoring"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-secondary px-5 py-2.5 text-xs font-bold text-white shadow-md transition-all duration-150 hover:bg-primary"
             >
-              <path d="M5 12h14" />
-              <path d="M12 5v14" />
-            </svg>
-            <span>Tambah {categoryLabel}</span>
-          </Link>
-        ) : null}
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="2" y="3" width="20" height="14" rx="2" />
+                <path d="M8 21h8" />
+                <path d="M12 17v4" />
+              </svg>
+              <span>Monitoring</span>
+            </Link>
+          ) : null}
+          {canManage ? (
+            <Link
+              href={`/dashboard/engineering-database/${categorySlug}/new`}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-white shadow-md transition-all duration-150 hover:bg-secondary"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+              </svg>
+              <span>Tambah {categoryLabel}</span>
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       <section className="rounded-lg border border-outline bg-surface shadow-sm">
