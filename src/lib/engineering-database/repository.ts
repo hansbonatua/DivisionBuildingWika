@@ -90,23 +90,47 @@ function entryQuery() {
 export async function listEngineeringDatabaseEntryRows(
   category: EngineeringDatabaseCategory,
   q?: string,
+  projectYear?: number,
 ): Promise<EngineeringDatabaseEntryRow[]> {
   const search = q?.trim();
-  const searchFilter = search
-    ? or(
+  const conditions = [eq(engineeringDatabaseEntries.category, category)];
+  if (search) {
+    conditions.push(
+      or(
         ilike(masterProjects.name, `%${escapeLikePattern(search)}%`),
         ilike(masterProjects.location, `%${escapeLikePattern(search)}%`),
-      )
-    : undefined;
+      )!,
+    );
+  }
+  if (projectYear !== undefined) {
+    conditions.push(eq(masterProjects.year, projectYear));
+  }
 
   return entryQuery()
-    .where(and(eq(engineeringDatabaseEntries.category, category), searchFilter))
+    .where(and(...conditions))
     .orderBy(
       asc(masterProjects.name),
       asc(masterProjects.location),
       desc(engineeringDatabaseEntries.createdAt),
       asc(engineeringDatabaseEntries.id),
     );
+}
+
+// Distinct project years that actually have entries in this category, newest
+// first. Backs the category-scoped "Tahun" filter dropdown.
+export async function listEngineeringDatabaseEntryYears(
+  category: EngineeringDatabaseCategory,
+): Promise<number[]> {
+  const rows = await getPgDb()
+    .selectDistinct({ year: masterProjects.year })
+    .from(engineeringDatabaseEntries)
+    .innerJoin(
+      masterProjects,
+      eq(engineeringDatabaseEntries.projectId, masterProjects.id),
+    )
+    .where(eq(engineeringDatabaseEntries.category, category))
+    .orderBy(desc(masterProjects.year));
+  return rows.map((row) => row.year);
 }
 
 export async function findEngineeringDatabaseEntryRowById(

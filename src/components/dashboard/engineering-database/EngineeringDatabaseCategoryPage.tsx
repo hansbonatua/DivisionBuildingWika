@@ -19,10 +19,14 @@ const SEARCH_DEBOUNCE_MS = 300;
 function listEndpoint(
   category: EngineeringDatabaseCategory,
   query: string,
+  yearFilter: string,
 ): string {
   const params = new URLSearchParams({ category });
   if (query !== "") {
     params.set("q", query);
+  }
+  if (yearFilter !== "") {
+    params.set("project_year", yearFilter);
   }
   return `/api/engineering-database?${params.toString()}`;
 }
@@ -39,6 +43,8 @@ export default function EngineeringDatabaseCategoryPage({
   const [rows, setRows] = useState<EngineeringDatabaseTableRow[]>([]);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [yearFilter, setYearFilter] = useState("");
+  const [availableYears, setAvailableYears] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,14 +76,20 @@ export default function EngineeringDatabaseCategoryPage({
       }
       setError(null);
       try {
-        const response = await fetch(listEndpoint(category, query), {
-          signal: controller.signal,
-          cache: "no-store",
-        });
+        const response = await fetch(
+          listEndpoint(category, query, yearFilter),
+          {
+            signal: controller.signal,
+            cache: "no-store",
+          },
+        );
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
-        const body = (await response.json()) as { data?: unknown };
+        const body = (await response.json()) as {
+          data?: unknown;
+          meta?: { available_years?: unknown };
+        };
         if (!Array.isArray(body.data)) {
           throw new Error("INVALID_RESPONSE");
         }
@@ -85,6 +97,11 @@ export default function EngineeringDatabaseCategoryPage({
           return;
         }
         setRows(body.data as EngineeringDatabaseTableRow[]);
+        setAvailableYears(
+          Array.isArray(body.meta?.available_years)
+            ? (body.meta.available_years as number[])
+            : [],
+        );
         hasLoadedRef.current = true;
       } catch {
         if (!active || controller.signal.aborted || requestId !== requestIdRef.current) {
@@ -105,7 +122,7 @@ export default function EngineeringDatabaseCategoryPage({
       active = false;
       controller.abort();
     };
-  }, [category, query, reloadToken]);
+  }, [category, query, yearFilter, reloadToken]);
 
   const categorySlug = engineeringDatabaseCategoryToSlug(category);
 
@@ -140,10 +157,17 @@ export default function EngineeringDatabaseCategoryPage({
   const subtitle = canManage
     ? `Kelola data ${categoryLabel} berdasarkan Master Project.`
     : `Lihat data ${categoryLabel} berdasarkan Master Project.`;
-  const emptyMessage =
-    query === ""
-      ? `Belum ada data ${categoryLabel}.`
-      : "Tidak ada proyek yang cocok dengan pencarian.";
+  const hasActiveFilter = query !== "" || yearFilter !== "";
+  const showReset = hasActiveFilter || search !== "";
+  const emptyMessage = hasActiveFilter
+    ? "Tidak ada proyek yang cocok dengan filter."
+    : `Belum ada data ${categoryLabel}.`;
+
+  function resetFilters(): void {
+    setSearch("");
+    setQuery("");
+    setYearFilter("");
+  }
 
   return (
     <div className="space-y-6">
@@ -210,30 +234,63 @@ export default function EngineeringDatabaseCategoryPage({
 
       <section className="rounded-lg border border-outline bg-surface shadow-sm">
         <div className="border-b border-outline p-4">
-          <div className="relative">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cari nama atau lokasi proyek..."
-              aria-label={`Cari data ${categoryLabel}`}
-              className="h-10 w-full rounded-lg border border-outline/60 bg-white pl-9 pr-3.5 text-xs font-semibold text-primary placeholder:text-primary/40 focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
-            />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Cari nama atau lokasi proyek..."
+                aria-label={`Cari data ${categoryLabel}`}
+                className="h-10 w-full rounded-lg border border-outline/60 bg-white pl-9 pr-3.5 text-xs font-semibold text-primary placeholder:text-primary/40 focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="engineering-database-year-filter"
+                className="text-xs font-semibold text-primary/60"
+              >
+                Tahun
+              </label>
+              <select
+                id="engineering-database-year-filter"
+                value={yearFilter}
+                onChange={(event) => setYearFilter(event.target.value)}
+                aria-label={`Filter tahun ${categoryLabel}`}
+                className="h-10 rounded-lg border border-outline/60 bg-white px-3 text-xs font-semibold text-primary focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20"
+              >
+                <option value="">Semua tahun</option>
+                {availableYears.map((year) => (
+                  <option key={year} value={String(year)}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+              {showReset ? (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="h-10 shrink-0 rounded-lg border border-outline bg-white px-4 text-xs font-bold text-primary shadow-sm transition-colors hover:bg-background"
+                >
+                  Reset
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
 

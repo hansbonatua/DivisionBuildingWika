@@ -12,6 +12,7 @@ import {
   findMasterProjectRef,
   insertEngineeringDatabaseEntry,
   listEngineeringDatabaseEntryRows,
+  listEngineeringDatabaseEntryYears,
   listEngineeringDatabasePicOptions as listPicOptionRows,
   listEngineeringDatabaseSummaryPairs,
   listMasterProjectSummaryRows,
@@ -188,11 +189,17 @@ async function validatePic(picUserId: string): Promise<void> {
 export async function listEngineeringDatabaseEntries(
   actor: EngineeringDatabaseActor,
   category: EngineeringDatabaseCategory,
-  q?: string,
-): Promise<EngineeringDatabaseItem[]> {
+  query: { q?: string; projectYear?: number } = {},
+): Promise<{
+  items: EngineeringDatabaseItem[];
+  availableYears: number[];
+}> {
   assertViewAccess(actor);
-  const rows = await listEngineeringDatabaseEntryRows(category, q);
-  return rows.map(toItem);
+  const [rows, availableYears] = await Promise.all([
+    listEngineeringDatabaseEntryRows(category, query.q, query.projectYear),
+    listEngineeringDatabaseEntryYears(category),
+  ]);
+  return { items: rows.map(toItem), availableYears };
 }
 
 export async function getEngineeringDatabaseEntry(

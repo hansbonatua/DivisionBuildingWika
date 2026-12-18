@@ -74,6 +74,12 @@ export type UpdateEngineeringDatabaseEntryInput = z.infer<
 export const engineeringDatabaseListQuerySchema = z.object({
   category: categoryField,
   q: z.string().trim().max(200, "Pencarian maksimal 200 karakter").optional(),
+  project_year: z.coerce
+    .number("Tahun harus berupa angka")
+    .int("Tahun harus bilangan bulat")
+    .min(2000, "Tahun minimal 2000")
+    .max(2100, "Tahun maksimal 2100")
+    .optional(),
 });
 
 // Searchable project picker contract (server-side search, SQL-level limit).

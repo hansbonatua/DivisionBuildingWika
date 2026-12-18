@@ -9,10 +9,11 @@ import {
 } from "@/lib/engineering-database/service";
 import { getActor, mapDomainError, parseJsonBody } from "./_helpers";
 
-// GET /api/engineering-database?category=<CATEGORY>&q=<keyword>
+// GET /api/engineering-database?category=<CATEGORY>&q=<keyword>&project_year=<YYYY>
 // Every listing is category-scoped; a missing or unknown category is a client
 // error rather than an implicit "all categories" response. `q` optionally
-// searches the Master Project name/location server-side.
+// searches the Master Project name/location server-side; `project_year`
+// optionally filters by the joined Master Project year (AND with category/q).
 export async function GET(request: Request) {
   try {
     const auth = await getActor();
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
     const parsed = engineeringDatabaseListQuerySchema.safeParse({
       category: queryParams.get("category") ?? undefined,
       q: queryParams.get("q") ?? undefined,
+      project_year: queryParams.get("project_year")?.trim() || undefined,
     });
     if (!parsed.success) {
       return NextResponse.json(
@@ -35,12 +37,18 @@ export async function GET(request: Request) {
       );
     }
 
-    const items = await listEngineeringDatabaseEntries(
+    const result = await listEngineeringDatabaseEntries(
       auth.actor,
       parsed.data.category,
-      parsed.data.q,
+      { q: parsed.data.q, projectYear: parsed.data.project_year },
     );
-    return NextResponse.json({ data: items }, { status: 200 });
+    return NextResponse.json(
+      {
+        data: result.items,
+        meta: { available_years: result.availableYears },
+      },
+      { status: 200 },
+    );
   } catch (error) {
     const mapped = mapDomainError(error);
     if (mapped) return mapped;
